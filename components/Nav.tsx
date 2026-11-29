@@ -14,16 +14,6 @@ const publicLinks = [
   { href: '/dados',      label: 'Dados'      },
 ];
 
-const adminLinks = [
-  { href: '/admin/times',     label: 'Times'     },
-  { href: '/admin/estadios',  label: 'Estádios'  },
-  { href: '/admin/jogadores', label: 'Jogadores' },
-  { href: '/admin/tecnicos',  label: 'Técnicos'  },
-  { href: '/admin/partidas',  label: 'Partidas'  },
-  { href: '/admin/config',    label: 'Config'    },
-  { href: '/admin/sync',      label: 'API-Football' },
-];
-
 export function Nav({ temporadas, selecionada, divisoes, divisao }: { temporadas: Temporada[]; selecionada: number; divisoes: number[]; divisao: number }) {
   const p = usePathname();
   const isAdmin = p.startsWith('/admin');
@@ -76,15 +66,15 @@ export function Nav({ temporadas, selecionada, divisoes, divisao }: { temporadas
           <nav style={{ display: 'flex', gap: '.15rem', alignItems: 'center', flexWrap: 'wrap' }}>
             <Link href="/" style={{ ...linkStyle('/'), marginRight: '.5rem', fontSize: '.8rem' }}>← Site</Link>
             <span style={{ width: 1, height: 20, background: 'var(--border)', margin: '0 .25rem' }} />
-            <span style={{ fontSize: '.65rem', color: 'var(--amarelo-card)', textTransform: 'uppercase' as const, letterSpacing: '.1em', marginRight: '.25rem', fontWeight: 700 }}>Admin</span>
-            {adminLinks.map(l => <Link key={l.href} href={l.href} style={linkStyle(l.href, true)}>{l.label}</Link>)}
+            {/* As subpáginas do Admin ficam no segundo menu (app/admin/layout.tsx) */}
+            <span style={{ ...linkStyle('/admin', true), cursor: 'default' }}>Admin</span>
           </nav>
         )}
 
         <div style={{ display: 'flex', gap: '.4rem', alignItems: 'center' }}>
           <SeletorDivisao divisoes={divisoes} selecionada={divisao} />
           <SeletorTemporada temporadas={temporadas} selecionada={selecionada} />
-          <BotaoImprimir />
+          {!isAdmin && <BotaoImprimir />}
         </div>
       </div>
     </header>
