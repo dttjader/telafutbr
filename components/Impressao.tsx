@@ -112,13 +112,14 @@ function ajustarLargura(raiz: Element, orientacao: Orientacao) {
     const w = el.scrollWidth;
     if (w > util) {
       el.setAttribute('data-print-zoom', '1');
-      definir(el, 'zoom', String(Math.max(util / w, 0.4)));
+      definir(el, 'zoom', String(Math.max(util / w, 0.55)));
     }
   }
 }
 
 function antes(orientacao: Orientacao, titulo: string) {
   depois();
+  document.documentElement.classList.add('imprimindo'); // fonte maior e células compactas antes de medir
   const raiz = document.querySelector('main');
   if (raiz) { prepararCores(raiz); ajustarLargura(raiz, orientacao); }
   const d = document.getElementById('print-data');
@@ -128,6 +129,7 @@ function antes(orientacao: Orientacao, titulo: string) {
 }
 
 function depois() {
+  document.documentElement.classList.remove('imprimindo');
   salvos.forEach((props, el) => {
     const st = (el as HTMLElement).style;
     for (const [prop, [valor, prio]] of Object.entries(props)) {
