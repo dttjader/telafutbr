@@ -1,4 +1,5 @@
-import { getPartidas, getTimes, getEstadios, getJogadores } from '@/lib/data';
+import { getPartidas, getTimes, getEstadios, getJogadores, somaStatsOptaPorJogador } from '@/lib/data';
+import { OPTA_VAZIO, OptaMelhorTime } from '@/lib/melhorTime';
 import { TimesClient } from './TimesClient';
 import { partidaContabilizada } from '@/lib/utils';
 
@@ -96,15 +97,18 @@ export default async function TimesPage() {
     cartoes_vermelhos: number;
     minutos: number;
     partidas: number;
+    titularidades: number;
+    opta: OptaMelhorTime;
     ultimoJogoRodada: number | null;
   }
 
+  const optaPorJogador = somaStatsOptaPorJogador(partidas);
   const jogadorStatsMap: Record<string, JogadorStats> = {};
   jogadores.forEach(j => {
     jogadorStatsMap[j.id] = {
       jogador_id: j.id, gols: 0, gols_contra: 0, gols_sofridos: 0,
       assistencias: 0, cartoes_amarelos: 0, cartoes_vermelhos: 0,
-      minutos: 0, partidas: 0, ultimoJogoRodada: null,
+      minutos: 0, partidas: 0, titularidades: 0, opta: optaPorJogador[j.id] ?? OPTA_VAZIO, ultimoJogoRodada: null,
     };
   });
 
@@ -135,6 +139,7 @@ export default async function TimesPage() {
         if (mins <= 0) continue;
       }
       s.partidas++;
+      if (esc.titular) s.titularidades++;
       s.minutos += mins;
       // Última rodada em que o jogador de fato esteve em campo
       if (s.ultimoJogoRodada === null || p.rodada > s.ultimoJogoRodada) {
