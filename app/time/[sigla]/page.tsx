@@ -7,6 +7,7 @@ import {
 import { getConfig, zonaClassificacao } from '@/lib/config';
 import { EscudoTime } from '@/components/EscudoTime';
 import { Partida, Jogador, Tecnico } from '@/lib/types';
+import { criarScoreLinha, OPTA_VAZIO, StatsMelhorTimeBase } from '@/lib/melhorTime';
 import { partidaContabilizada, timesDaTemporada, infoDivisao } from '@/lib/utils';
 import { temporadaSelecionada, divisaoSelecionada, getTimeIdsDaTemporada } from '@/lib/temporada';
 
@@ -126,19 +127,11 @@ function calcularCiclosGoleiroTime(
 // MELHOR TIME DA TEMPORADA — mesma lógica usada em Dados/Times/TimesClient.tsx,
 // adaptada para trabalhar só com os jogadores/estatísticas de UM time.
 // ─────────────────────────────────────────────────────────────────────────────
-interface MelhorTimeStats {
-  gols: number; gols_contra: number; gols_sofridos: number; assistencias: number;
-  cartoes_amarelos: number; cartoes_vermelhos: number; minutos: number; partidas: number;
+interface MelhorTimeStats extends StatsMelhorTimeBase {
+  gols_contra: number; gols_sofridos: number;
 }
 interface MelhorTimeJogador extends Jogador {
   stats: MelhorTimeStats;
-}
-
-function scoreJogoLimpo(j: MelhorTimeJogador): number {
-  if (j.stats.minutos === 0 || j.stats.partidas === 0) return -Infinity;
-  const totalCartoes = j.stats.cartoes_amarelos + j.stats.cartoes_vermelhos * 3;
-  const jogoLimpo = totalCartoes === 0 ? j.stats.minutos : j.stats.minutos / (totalCartoes + 1);
-  return jogoLimpo + j.stats.gols * 15;
 }
 
 function scoreGoleiro(j: MelhorTimeJogador): number {
@@ -178,11 +171,13 @@ function calcBestTeam(jogadoresList: MelhorTimeJogador[], totalMinutos: number):
   const limiar = totalMinutos * 0.25;
   const com = jogadoresList.filter(j => j.stats.partidas > 0);
   const comLinha = com.filter(j => j.posicao !== 'GOL' && j.stats.minutos >= limiar);
+  // Nota de cada jogador de linha: 4 métricas (25% cada), comparadas com os jogadores da mesma posição
+  const scoreLinha = criarScoreLinha(comLinha);
 
   const goleiro = sortByScore(com.filter(j => j.posicao === 'GOL'), scoreGoleiro)[0] ?? null;
   const usedIds = new Set<string>(goleiro ? [goleiro.id] : []);
 
-  const defPool = sortByScore(comLinha.filter(j => (isZAG(j) || isLAT(j)) && !usedIds.has(j.id)), scoreJogoLimpo);
+  const defPool = sortByScore(comLinha.filter(j => (isZAG(j) || isLAT(j)) && !usedIds.has(j.id)), scoreLinha);
   const top5def = defPool.slice(0, 5);
 
   const bestLDinTop5 = top5def.find(isLD) ?? null;
@@ -216,14 +211,14 @@ function calcBestTeam(jogadoresList: MelhorTimeJogador[], totalMinutos: number):
   const nDef = defesa.length;
   const lateraisNaDefesa = nDef === 4;
 
-  const meiPoolBase = sortByScore(comLinha.filter(j => (isVOL(j) || isMC(j) || isMO(j)) && !usedIds.has(j.id)), scoreJogoLimpo);
+  const meiPoolBase = sortByScore(comLinha.filter(j => (isVOL(j) || isMC(j) || isMO(j)) && !usedIds.has(j.id)), scoreLinha);
 
   let meios: { jogador: MelhorTimeJogador; role: string }[] = [];
   let lateraisNoMeio = false;
 
   if (!lateraisNaDefesa) {
-    const latDisponiveis = sortByScore(comLinha.filter(j => isLAT(j) && !usedIds.has(j.id)), scoreJogoLimpo);
-    const poolAmpliado = sortByScore([...latDisponiveis, ...meiPoolBase], scoreJogoLimpo);
+    const latDisponiveis = sortByScore(comLinha.filter(j => isLAT(j) && !usedIds.has(j.id)), scoreLinha);
+    const poolAmpliado = sortByScore([...latDisponiveis, ...meiPoolBase], scoreLinha);
     const top7 = poolAmpliado.slice(0, 7);
 
     const ldNoTop7 = top7.find(isLD) ?? null;
@@ -265,7 +260,7 @@ function calcBestTeam(jogadoresList: MelhorTimeJogador[], totalMinutos: number):
   const nMei = meios.length;
   const vagasAta = 11 - 1 - nDef - nMei;
 
-  const ataPool = sortByScore(comLinha.filter(j => j.posicao === 'ATA' && !usedIds.has(j.id)), scoreJogoLimpo);
+  const ataPool = sortByScore(comLinha.filter(j => j.posicao === 'ATA' && !usedIds.has(j.id)), scoreLinha);
   const caPool = ataPool.filter(isCA);
   const pdPool = ataPool.filter(isPD);
   const pePool = ataPool.filter(isPE);
@@ -664,12 +659,14 @@ export default async function TimePerfilPage({ params }: { params: Promise<{ sig
     return soma + 45 + acr1 + 45 + acr2;
   }, 0);
 
+  const optaTime = somaStatsOptaPorJogador(jogosTime.map(x => x.p));
   const jogadoresParaMelhorTime: MelhorTimeJogador[] = listaJogadores.map(s => ({
     ...s.jogador,
     stats: {
       gols: s.gols, gols_contra: s.gols_contra, gols_sofridos: s.gols_sofridos,
       assistencias: s.assistencias, cartoes_amarelos: s.amarelos, cartoes_vermelhos: s.vermelhos,
-      minutos: s.minutos, partidas: s.partidas,
+      minutos: s.minutos, partidas: s.partidas, titularidades: s.titular,
+      opta: optaTime[s.jogador.id] ?? OPTA_VAZIO,
     },
   }));
 
@@ -1097,7 +1094,7 @@ export default async function TimePerfilPage({ params }: { params: Promise<{ sig
                 {formacaoBestTeam}
               </span>
               <div style={{ fontSize: '.75rem', color: 'var(--text-muted)' }}>
-                <div>Goleiro: menor média de gols sofridos · Demais: jogo limpo (min/cartão) + gols</div>
+                <div>Goleiro: menor média de gols sofridos · Demais: nota de 4 métricas (25% cada) — jogo limpo, gols + assistências, titularidade e 1 métrica da posição</div>
                 {bestTeam.lateraisNoMeio && (
                   <div style={{ color: '#22c55e', marginTop: '.2rem' }}>
                     ↳ Laterais não encontrados nos top-5 da defesa — incluídos no meio-campo
