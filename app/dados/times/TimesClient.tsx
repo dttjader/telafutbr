@@ -3,6 +3,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { EscudoTime } from '@/components/EscudoTime';
 import { Time, Jogador } from '@/lib/types';
 import { idadeJogador } from '@/lib/utils';
+import { criarScoreLinha, OptaMelhorTime } from '@/lib/melhorTime';
 
 interface JogadorStats {
   jogador_id: string;
@@ -14,6 +15,8 @@ interface JogadorStats {
   cartoes_vermelhos: number;
   minutos: number;
   partidas: number;
+  titularidades: number;
+  opta: OptaMelhorTime;
   ultimoJogoRodada: number | null;
 }
 
@@ -93,13 +96,6 @@ function corTextoVisivel(hex: string): string {
 // LÓGICA DO MELHOR TIME
 // ─────────────────────────────────────────────────────────────────────────────
 
-function scoreJogoLimpo(j: JogadorComStats): number {
-  if (j.stats.minutos === 0 || j.stats.partidas === 0) return -Infinity;
-  const totalCartoes = j.stats.cartoes_amarelos + j.stats.cartoes_vermelhos * 3;
-  const jogoLimpo = totalCartoes === 0 ? j.stats.minutos : j.stats.minutos / (totalCartoes + 1);
-  return jogoLimpo + j.stats.gols * 15;
-}
-
 function scoreGoleiro(j: JogadorComStats): number {
   if (j.stats.minutos === 0 || j.stats.partidas === 0) return -Infinity;
   if (j.stats.gols_sofridos === 0) return j.stats.minutos;
@@ -139,8 +135,10 @@ export interface BestTeamResult {
 function calcBestTeam(jogadores: JogadorComStats[], totalMinutos: number): BestTeamResult {
   const limiar = totalMinutos * 0.25;
   const com = jogadores.filter(j => j.stats.partidas > 0);
-  // Jogadores de linha com >= 50% dos minutos totais do time
+  // Jogadores de linha com >= 25% dos minutos totais do time
   const comLinha = com.filter(j => j.posicao !== 'GOL' && j.stats.minutos >= limiar);
+  // Nota de cada jogador de linha: 4 métricas (25% cada), comparadas com os jogadores da mesma posição
+  const scoreLinha = criarScoreLinha(comLinha);
 
   // ── GOLEIRO ───────────────────────────────────────────────────────────────
   const goleiro = sortBy(com.filter(j => j.posicao === 'GOL'), scoreGoleiro)[0] ?? null;
@@ -148,8 +146,8 @@ function calcBestTeam(jogadores: JogadorComStats[], totalMinutos: number): BestT
   const avail = () => com.filter(j => !usedIds.has(j.id));
 
   // ── BLOCO DEFENSIVO ───────────────────────────────────────────────────────
-  // Pool ZAG + LAT, ordenado por scoreJogoLimpo
-  const defPool = sortBy(comLinha.filter(j => (isZAG(j) || isLAT(j)) && !usedIds.has(j.id)), scoreJogoLimpo);
+  // Pool ZAG + LAT, ordenado por scoreLinha
+  const defPool = sortBy(comLinha.filter(j => (isZAG(j) || isLAT(j)) && !usedIds.has(j.id)), scoreLinha);
   const top5def = defPool.slice(0, 5);
 
   // Buscar APENAS dentro dos top-5 o melhor LD e o melhor LE
@@ -199,7 +197,7 @@ function calcBestTeam(jogadores: JogadorComStats[], totalMinutos: number): BestT
 
   // ── BLOCO DE MEIO-CAMPO ───────────────────────────────────────────────────
   // Pool base: VOL + MC + MO (disponíveis, já excluindo usados)
-  const meiPoolBase = sortBy(comLinha.filter(j => (isVOL(j) || isMC(j) || isMO(j)) && !usedIds.has(j.id)), scoreJogoLimpo);
+  const meiPoolBase = sortBy(comLinha.filter(j => (isVOL(j) || isMC(j) || isMO(j)) && !usedIds.has(j.id)), scoreLinha);
 
   // Se os laterais NÃO foram usados na defesa, tenta incluí-los no pool do meio (pool de 7)
   let meios: { jogador: JogadorComStats; role: string }[] = [];
@@ -207,8 +205,8 @@ function calcBestTeam(jogadores: JogadorComStats[], totalMinutos: number): BestT
 
   if (!lateraisNaDefesa) {
     // Pool ampliado: LAT (disponíveis) + VOL + MC + MO → top-7
-    const latDisponiveis = sortBy(comLinha.filter(j => isLAT(j) && !usedIds.has(j.id)), scoreJogoLimpo);
-    const poolAmpliado = sortBy([...latDisponiveis, ...meiPoolBase], scoreJogoLimpo);
+    const latDisponiveis = sortBy(comLinha.filter(j => isLAT(j) && !usedIds.has(j.id)), scoreLinha);
+    const poolAmpliado = sortBy([...latDisponiveis, ...meiPoolBase], scoreLinha);
     const top7 = poolAmpliado.slice(0, 7);
 
     const ldNoTop7 = top7.find(isLD) ?? null;
@@ -260,7 +258,7 @@ function calcBestTeam(jogadores: JogadorComStats[], totalMinutos: number): BestT
   // ── BLOCO DE ATAQUE ───────────────────────────────────────────────────────
   const vagasAta = 11 - 1 - nDef - nMei;
 
-  const ataPool = sortBy(comLinha.filter(j => j.posicao === 'ATA' && !usedIds.has(j.id)), scoreJogoLimpo);
+  const ataPool = sortBy(comLinha.filter(j => j.posicao === 'ATA' && !usedIds.has(j.id)), scoreLinha);
   const caPool  = ataPool.filter(isCA);
   const pdPool  = ataPool.filter(isPD);
   const pePool  = ataPool.filter(isPE);
@@ -854,7 +852,7 @@ export function TimesClient({ timesData }: Props) {
                 {formacao}
               </span>
               <div style={{ fontSize: '.75rem', color: 'var(--text-muted)' }}>
-                <div>Goleiro: menor média de gols sofridos · Demais: jogo limpo (min∕cartão) + gols</div>
+                <div>Goleiro: menor média de gols sofridos · Demais: nota de 4 métricas (25% cada) — jogo limpo, gols + assistências, titularidade e 1 métrica da posição</div>
                 {bestTeam.lateraisNoMeio && (
                   <div style={{ color: '#22c55e', marginTop: '.2rem' }}>
                     ↳ Laterais não encontrados nos top-5 da defesa — incluídos no meio-campo
