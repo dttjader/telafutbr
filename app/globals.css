@@ -134,7 +134,7 @@ h1,h2,h3,h4,h5 { font-family: 'Bebas Neue', sans-serif; letter-spacing: .05em; l
   /* Mantém as cores de zonas, barras e escudos no PDF */
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
-  html, body { background: #fff !important; color: #0f172a !important; font-size: 11px; }
+  html, body { background: #fff !important; color: #0f172a !important; }
 
   /* Esconde navegação e controles interativos */
   header, footer, nav, .no-print, .btn { display: none !important; }
@@ -163,3 +163,9 @@ h1,h2,h3,h4,h5 { font-family: 'Bebas Neue', sans-serif; letter-spacing: .05em; l
   .print-header strong { font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: .08em; color: #065f46; }
   .print-header span { font-size: 10px; color: #475569; }
 }
+
+/* Aplicada por Impressao.tsx em beforeprint (antes de medir as tabelas):
+   fonte maior (13px, +2 níveis) e células mais compactas para caber na folha. */
+html.imprimindo, html.imprimindo body { font-size: 13px !important; }
+html.imprimindo th, html.imprimindo td { padding: .3rem .4rem !important; }
+html.imprimindo table { font-size: 1.05em; }
