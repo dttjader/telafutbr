@@ -8,6 +8,7 @@ import { getConfig, zonaClassificacao } from '@/lib/config';
 import { EscudoTime } from '@/components/EscudoTime';
 import { Partida, Jogador, Tecnico } from '@/lib/types';
 import { criarScoreLinha, OPTA_VAZIO, StatsMelhorTimeBase } from '@/lib/melhorTime';
+import { ordenarClassificacao } from '@/lib/classificacao';
 import { partidaContabilizada, timesDaTemporada, infoDivisao } from '@/lib/utils';
 import { temporadaSelecionada, divisaoSelecionada, getTimeIdsDaTemporada } from '@/lib/temporada';
 
@@ -515,9 +516,7 @@ export default async function TimePerfilPage({ params }: { params: Promise<{ sig
     else if (p.placar_casa < p.placar_visitante) { v.vitorias++; v.pontos += 3; c.derrotas++; }
     else { c.empates++; c.pontos++; v.empates++; v.pontos++; }
   }
-  const tabelaGeral = Object.values(baseMap)
-    .filter(t => t.jogos > 0)
-    .sort((a, b) => b.pontos - a.pontos || (b.gols_pro - b.gols_contra) - (a.gols_pro - a.gols_contra) || b.gols_pro - a.gols_pro)
+  const tabelaGeral = ordenarClassificacao(Object.values(baseMap).filter(t => t.jogos > 0), encerradas)
     .map((t, i) => ({ ...t, posicao: i + 1, saldo: t.gols_pro - t.gols_contra }));
   const linhaTime = tabelaGeral.find(t => t.time_id === time.id) ?? null;
   const zona = linhaTime ? zonaClassificacao(linhaTime.posicao, time.id, config, totalTimes) : 'neutro';
