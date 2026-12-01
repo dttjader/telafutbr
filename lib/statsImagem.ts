@@ -7,7 +7,7 @@ export type StatKey = keyof Omit<StatsJogador, 'jogador_id' | 'validado'>;
 // Mesmas siglas/limites de STAT_COLS em app/admin/partida/[id]/page.tsx
 export const STAT_KEYS: StatKey[] = ['Crn', 'S', 'SoT', 'SB', 'P', 'C', 'Tk', 'Off', 'FC', 'FS', 'Sav'];
 export const STAT_MAX: Record<StatKey, number> = {
-  Crn: 30, S: 30, SoT: 30, SB: 30, P: 150, C: 30, Tk: 30, Off: 30, FC: 30, FS: 30, Sav: 30,
+  Crn: 30, S: 30, SoT: 30, SB: 30, P: 200, C: 30, Tk: 30, Off: 30, FC: 30, FS: 30, Sav: 30,
 };
 
 export function normalizar(s: string): string {
