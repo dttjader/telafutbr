@@ -1,6 +1,7 @@
 import { getPartidas, getTimes, getJogadores, getTecnicos } from '@/lib/data';
 import { EscudoTime } from '@/components/EscudoTime';
 import { Partida, Jogador, Time } from '@/lib/types';
+import { ordenarClassificacao } from '@/lib/classificacao';
 import { partidaContabilizada } from '@/lib/utils';
 
 // Página oculta — não aparece em nenhum menu, acessada apenas via /resumo.
@@ -331,9 +332,7 @@ export default async function ResumoPage() {
     .sort((a, b) => b.aproveitamento - a.aproveitamento || b.v - a.v)
     .slice(0, 5);
 
-  const tabela = Object.values(baseMap)
-    .filter(t => t.jogos > 0)
-    .sort((a, b) => b.pontos - a.pontos || (b.gols_pro - b.gols_contra) - (a.gols_pro - a.gols_contra) || b.gols_pro - a.gols_pro)
+  const tabela = ordenarClassificacao(Object.values(baseMap).filter(t => t.jogos > 0), encerradas)
     .map((t, i) => {
       const mc = mandanteMap[t.time_id];
       const mv = visitanteMap[t.time_id];
