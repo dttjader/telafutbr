@@ -2,6 +2,7 @@ import { getPartidas, getTimes } from '@/lib/data';
 import { getConfig } from '@/lib/config';
 import { TabelaClient } from './TabelaClient';
 import { timesDaTemporada } from '@/lib/utils';
+import { ordenarClassificacao } from '@/lib/classificacao';
 import { temporadaSelecionada, divisaoSelecionada, getTimeIdsDaTemporada } from '@/lib/temporada';
 import { partidaContabilizada } from '@/lib/utils';
 
@@ -31,9 +32,7 @@ export default async function TabelaPage() {
     else if (p.placar_casa < p.placar_visitante) { v.vitorias++; v.pontos += 3; c.derrotas++; }
     else { c.empates++; c.pontos++; v.empates++; v.pontos++; }
   }
-  const tabela = Object.values(map)
-    .filter(t => t.jogos > 0)
-    .sort((a, b) => b.pontos - a.pontos || (b.gols_pro - b.gols_contra) - (a.gols_pro - a.gols_contra) || b.gols_pro - a.gols_pro)
+  const tabela = ordenarClassificacao(Object.values(map).filter(t => t.jogos > 0), encerradas)
     .map((t, i) => ({ ...t, posicao: i + 1, saldo: t.gols_pro - t.gols_contra }));
 
   // Calcular posição por rodada para o gráfico
@@ -41,8 +40,8 @@ export default async function TabelaPage() {
   const posicoesPorRodada: Record<string, number[]> = {};
   times.forEach(t => { posicoesPorRodada[t.id] = []; });
 
-  const accumulated: Record<string, { pontos: number; gols_pro: number; gols_contra: number; jogos: number }> = {};
-  times.forEach(t => { accumulated[t.id] = { pontos: 0, gols_pro: 0, gols_contra: 0, jogos: 0 }; });
+  const accumulated: Record<string, { pontos: number; vitorias: number; gols_pro: number; gols_contra: number; jogos: number }> = {};
+  times.forEach(t => { accumulated[t.id] = { pontos: 0, vitorias: 0, gols_pro: 0, gols_contra: 0, jogos: 0 }; });
 
   for (const rod of rodadas) {
     const ps = encerradas.filter(p => p.rodada === rod);
@@ -51,15 +50,16 @@ export default async function TabelaPage() {
       if (!c || !v) continue;
       c.jogos++; v.jogos++; c.gols_pro += p.placar_casa; c.gols_contra += p.placar_visitante;
       v.gols_pro += p.placar_visitante; v.gols_contra += p.placar_casa;
-      if (p.placar_casa > p.placar_visitante) { c.pontos += 3; }
-      else if (p.placar_casa < p.placar_visitante) { v.pontos += 3; }
+      if (p.placar_casa > p.placar_visitante) { c.pontos += 3; c.vitorias++; }
+      else if (p.placar_casa < p.placar_visitante) { v.pontos += 3; v.vitorias++; }
       else { c.pontos++; v.pontos++; }
     }
     // Rank after this round
-    const rankAtual = Object.entries(accumulated)
-      .filter(([, v]) => v.jogos > 0)
-      .sort(([, a], [, b]) => b.pontos - a.pontos || (b.gols_pro - b.gols_contra) - (a.gols_pro - a.gols_contra))
-      .map(([id], i) => ({ id, pos: i + 1 }));
+    const ateAgora = encerradas.filter(p => p.rodada <= rod);
+    const rankAtual = ordenarClassificacao(
+      Object.entries(accumulated).filter(([, v]) => v.jogos > 0).map(([id, v]) => ({ time_id: id, ...v })),
+      ateAgora,
+    ).map((l, i) => ({ id: l.time_id, pos: i + 1 }));
     for (const { id, pos } of rankAtual) {
       posicoesPorRodada[id].push(pos);
     }
