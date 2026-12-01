@@ -6,6 +6,7 @@ import {
   MINIMOS, calcularMinutosPorJogador, topJogadores, razao, por90,
   fmtInt, fmtDec, fmtPct, TAMANHO_TOP, type RankingItem,
 } from '@/lib/rankings';
+import { ordenarClassificacao } from '@/lib/classificacao';
 import { partidaContabilizada } from '@/lib/utils';
 
 // Página principal do site — mostra o painel Resumo, alimentado por versões
@@ -610,9 +611,7 @@ export default async function Home() {
     .sort((a, b) => b.data.localeCompare(a.data))
     .slice(0, 20);
 
-  const tabela = Object.values(baseMap)
-    .filter(t => t.jogos > 0)
-    .sort((a, b) => b.pontos - a.pontos || (b.gols_pro - b.gols_contra) - (a.gols_pro - a.gols_contra) || b.gols_pro - a.gols_pro)
+  const tabela = ordenarClassificacao(Object.values(baseMap).filter(t => t.jogos > 0), encerradas)
     .map((t, i) => {
       const mc = mandanteMap[t.time_id];
       const mv = visitanteMap[t.time_id];
