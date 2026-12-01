@@ -779,7 +779,7 @@ const STAT_COLS: { key: keyof Omit<StatsJogador, 'jogador_id' | 'validado'>; lab
   { key: 'S',   label: 'S',   title: 'Finalizações',              max: 30 },
   { key: 'SoT', label: 'SoT', title: 'Finalizações no Alvo',       max: 30 },
   { key: 'SB',  label: 'SB',  title: 'Finalizações Bloqueadas',    max: 30, sep: true },
-  { key: 'P',   label: 'P',   title: 'Passes',                     max: 150, sep: true },
+  { key: 'P',   label: 'P',   title: 'Passes',                     max: 200, sep: true },
   { key: 'C',   label: 'C',   title: 'Cruzamentos',                max: 30 },
   { key: 'Tk',  label: 'Tk',  title: 'Desarmes',                   max: 30 },
   { key: 'Off', label: 'Off', title: 'Impedimentos',               max: 30, sep: true },
