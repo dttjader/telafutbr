@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import { Estadio, Time, Jogador, Partida } from './types';
 import { temporadaSelecionada, divisaoSelecionada } from './temporada';
+import { ordenarClassificacao } from './classificacao';
 import { partidaContabilizada } from './utils';
 
 // IDs reservados que não são times reais
@@ -122,9 +123,7 @@ export async function calcularTabela() {
     else { c.empates++; c.pontos++; v.empates++; v.pontos++; }
   }
 
-  return Object.values(map)
-    .filter(t => t.jogos > 0)
-    .sort((a, b) => b.pontos - a.pontos || (b.gols_pro - b.gols_contra) - (a.gols_pro - a.gols_contra) || b.gols_pro - a.gols_pro)
+  return ordenarClassificacao(Object.values(map).filter(t => t.jogos > 0), encerradas)
     .map((t, i) => ({ ...t, posicao: i + 1, saldo: t.gols_pro - t.gols_contra }));
 }
 
