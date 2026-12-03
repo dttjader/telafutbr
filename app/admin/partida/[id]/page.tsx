@@ -2,7 +2,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import { Partida, Time, Jogador, Tecnico, Gol, Cartao, Substituicao, EscalacaoJogador, StatsJogador } from '@/lib/types';
-import { clientGetPartida, clientGetTimes, clientGetJogadores, clientUpsertPartida, clientGetTecnicos, uid } from '@/lib/client';
+import { clientGetPartida, clientGetPartidas, clientGetTimes, clientGetJogadores, clientUpsertPartida, clientGetTecnicos, uid } from '@/lib/client';
+import { situacaoDisciplinar } from '@/lib/disciplina';
 import { ImportarApiFootballTab } from './ImportarApiFootballTab';
 import { ImportarStatsImagem } from '@/components/ImportarStatsImagem';
 
@@ -563,7 +564,10 @@ function SubsTab({
 function EscalacaoBlock({
   isCasa, esc, time, lista,
   addJog, completarEscalacao, adicionarTodosAZ, ordenarEscalacao, updJogador, upd, rem,
+  partida, historico,
 }: {
+  partida: Partida;
+  historico: Partida[];
   isCasa: boolean;
   esc: EscalacaoJogador[];
   time: Time | undefined;
@@ -604,6 +608,7 @@ function EscalacaoBlock({
             <select value={e.jogador_id} onChange={ev=>updJogador(isCasa,i,ev.target.value)} style={{flex:1,background:'var(--surface)',border:'1px solid var(--border)',borderRadius:4,color:'var(--text)',padding:'.3rem .4rem'}}>
               {opcoes.map(j=><option key={j.id} value={j.id}>{j.nome}</option>)}
             </select>
+            <LuzesDisciplina jogadorId={e.jogador_id} timeId={time?.id ?? ''} partida={partida} historico={historico} />
             <select value={e.posicao} onChange={ev=>upd(isCasa,i,'posicao',ev.target.value)} style={{width:60,background:'var(--surface)',border:'1px solid var(--border)',borderRadius:4,color:'var(--text)',padding:'.3rem .4rem'}}>
               {POSICOES.map(p=><option key={p} value={p}>{p}</option>)}
             </select>
@@ -618,9 +623,34 @@ function EscalacaoBlock({
   );
 }
 
+// Indicador de 3 "luzes" de disciplina (usa as mesmas regras de Dados/Cartões):
+// 1 amarela = 1/4/7... amarelos · 2 amarela = pendurado (2/5/8...) · 3 vermelha = suspenso.
+function LuzesDisciplina({ jogadorId, timeId, partida, historico }: {
+  jogadorId: string; timeId: string; partida: Partida; historico: Partida[];
+}) {
+  const s = situacaoDisciplinar(jogadorId, timeId, partida, historico);
+  const luz = (ativa: boolean, cor: string, titulo: string) => (
+    <span title={titulo} style={{
+      width: 10, height: 10, borderRadius: '50%', display: 'inline-block',
+      background: ativa ? cor : 'transparent',
+      border: `1px solid ${ativa ? cor : 'var(--border)'}`,
+      boxShadow: ativa ? `0 0 5px ${cor}` : 'none',
+    }} />
+  );
+  return (
+    <span style={{display:'flex',alignItems:'center',gap:4,padding:'0 .25rem'}}
+      title={`${s.amarelos} amarelo(s) acumulado(s) antes desta partida`}>
+      {luz(s.luz1, '#facc15', `Luz 1: ${s.amarelos} amarelo(s) no total (1, 4, 7, 10...)`)}
+      {luz(s.luz2, '#f59e0b', `Luz 2: PENDURADO — ${s.amarelos} amarelos no total (2, 5, 8, 11...)`)}
+      {luz(s.suspenso, '#ef4444', s.suspenso ? `Luz 3: SUSPENSO — ${s.motivoSuspensao}` : 'Luz 3: não suspenso')}
+    </span>
+  );
+}
+
 function EscalacaoTab({
-  partida, timeCasa, timeVis, jogCasa, jogVis, jogadores, save, flash,
+  partida, timeCasa, timeVis, jogCasa, jogVis, jogadores, historico, save, flash,
 }: {
+  historico: Partida[];
   partida: Partida;
   timeCasa: Time | undefined;
   timeVis: Time | undefined;
@@ -758,12 +788,14 @@ function EscalacaoTab({
         addJog={addJog} completarEscalacao={completarEscalacao} adicionarTodosAZ={adicionarTodosAZ}
         ordenarEscalacao={ordenarEscalacao}
         updJogador={updJogador} upd={upd} rem={rem}
+        partida={partida} historico={historico}
       />
       <EscalacaoBlock
         isCasa={false} esc={partida.escalacao_visitante} time={timeVis} lista={jogVis}
         addJog={addJog} completarEscalacao={completarEscalacao} adicionarTodosAZ={adicionarTodosAZ}
         ordenarEscalacao={ordenarEscalacao}
         updJogador={updJogador} upd={upd} rem={rem}
+        partida={partida} historico={historico}
       />
     </div>
   );
@@ -1001,6 +1033,7 @@ export default function AdminPartidaEventos() {
   const [times, setTimes] = useState<Time[]>([]);
   const [jogadores, setJogadores] = useState<Jogador[]>([]);
   const [tecnicos, setTecnicos] = useState<Tecnico[]>([]);
+  const [historico, setHistorico] = useState<Partida[]>([]);
   const [msg, setMsg] = useState(''); const [error, setError] = useState('');
   const [tab, setTab] = useState<'escalacao'|'gols'|'cartoes'|'subs'|'stats'|'apifootball'>('escalacao');
   const flashTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1017,6 +1050,7 @@ export default function AdminPartidaEventos() {
   const load = useCallback(async () => {
     const [p,t,j,tc] = await Promise.all([clientGetPartida(id), clientGetTimes(), clientGetJogadores(), clientGetTecnicos()]);
     setPartida(p); setTimes(t); setJogadores(j); setTecnicos(tc);
+    if (p) { try { setHistorico(await clientGetPartidas(p.temporada, p.divisao)); } catch { setHistorico([]); } }
   },[id]);
   useEffect(()=>{load();},[load]);
 
@@ -1116,7 +1150,7 @@ export default function AdminPartidaEventos() {
       {tab==='escalacao'&&(
         <EscalacaoTab
           partida={partida} timeCasa={timeCasa} timeVis={timeVis}
-          jogCasa={jogCasa} jogVis={jogVis} jogadores={jogadores}
+          jogCasa={jogCasa} jogVis={jogVis} jogadores={jogadores} historico={historico}
           save={save} flash={flash}
         />
       )}
