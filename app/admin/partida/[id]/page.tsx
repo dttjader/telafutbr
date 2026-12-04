@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import { Partida, Time, Jogador, Tecnico, Gol, Cartao, Substituicao, EscalacaoJogador, StatsJogador } from '@/lib/types';
 import { clientGetPartida, clientGetPartidas, clientGetTimes, clientGetJogadores, clientUpsertPartida, clientGetTecnicos, uid } from '@/lib/client';
-import { situacaoDisciplinar } from '@/lib/disciplina';
+import { situacaoDisciplinar, contagemEscalacao } from '@/lib/disciplina';
 import { ImportarApiFootballTab } from './ImportarApiFootballTab';
 import { ImportarStatsImagem } from '@/components/ImportarStatsImagem';
 
@@ -595,7 +595,7 @@ function EscalacaoBlock({
           <button className="btn btn-ghost btn-sm" onClick={()=>completarEscalacao(isCasa)} title="Preenche automaticamente os titulares que faltam">⚡ Completar</button>
           <button className="btn btn-ghost btn-sm" onClick={()=>adicionarTodosAZ(isCasa)} title="Adiciona todos os jogadores restantes em ordem alfabética, sem marcar titular">🔤 A/Z</button>
           <button className="btn btn-ghost btn-sm" onClick={()=>ordenarEscalacao(isCasa,'titular')} title="Ordena Titulares primeiro, depois Reservas (A–Z dentro de cada grupo)">↕ Titular/Reserva</button>
-          <button className="btn btn-ghost btn-sm" onClick={()=>ordenarEscalacao(isCasa,'posicao')} title="Ordena por posição (Goleiro, Zagueiros, Laterais, Volantes, Meias, Atacantes), A–Z dentro de cada posição">↕ Posição</button>
+          <button className="btn btn-ghost btn-sm" onClick={()=>ordenarEscalacao(isCasa,'posicao')} title="Ordena por posição (Goleiro, Zagueiros, Laterais, Volantes, Meias, Atacantes); dentro de cada posição, mais vezes titular primeiro (depois A–Z)">↕ Posição</button>
           <button className="btn btn-primary btn-sm" onClick={()=>addJog(isCasa)}>+ Jogador</button>
         </div>
       </div>
@@ -612,10 +612,23 @@ function EscalacaoBlock({
             <select value={e.posicao} onChange={ev=>upd(isCasa,i,'posicao',ev.target.value)} style={{width:60,background:'var(--surface)',border:'1px solid var(--border)',borderRadius:4,color:'var(--text)',padding:'.3rem .4rem'}}>
               {POSICOES.map(p=><option key={p} value={p}>{p}</option>)}
             </select>
-            <label style={{display:'flex',alignItems:'center',gap:4,fontSize:'.8rem',color:e.titular?'var(--verde)':'var(--text-muted)',cursor:'pointer',whiteSpace:'nowrap',fontWeight:e.titular?700:400}}>
-              <input type="checkbox" checked={e.titular} onChange={ev=>upd(isCasa,i,'titular',ev.target.checked)} /> Titular
-            </label>
-            <button className="btn btn-danger btn-sm" onClick={()=>rem(isCasa,i)}>✕</button>
+            {(()=>{
+              const c=contagemEscalacao(e.jogador_id,partida,historico);
+              const modoReserva=titularesCount===11&&!e.titular;
+              const cor=e.titular?'var(--verde)':'var(--text-muted)';
+              if(modoReserva) return (
+                <span style={{display:'flex',alignItems:'center',fontSize:'.8rem',color:cor,whiteSpace:'nowrap',minWidth:96}} title="Vezes em que foi relacionado como reserva até aqui">{c.reserva}x Reserva</span>
+              );
+              return (
+                <label style={{display:'flex',alignItems:'center',gap:4,fontSize:'.8rem',color:cor,cursor:'pointer',whiteSpace:'nowrap',fontWeight:e.titular?700:400,minWidth:96}} title="Vezes em que foi titular até aqui">
+                  <input type="checkbox" checked={e.titular} onChange={ev=>upd(isCasa,i,'titular',ev.target.checked)} /> {c.titular}x Titular
+                </label>
+              );
+            })()}
+            <button className="btn btn-danger btn-sm" onClick={()=>{
+              if(e.titular&&!window.confirm(`${opcoes.find(j=>j.id===e.jogador_id)?.nome??'Jogador'} está marcado como TITULAR. Deseja realmente excluí-lo da escalação?`)) return;
+              rem(isCasa,i);
+            }}>✕</button>
           </div>
         );
       })}
@@ -640,7 +653,7 @@ function LuzesDisciplina({ jogadorId, timeId, partida, historico }: {
   return (
     <span style={{display:'flex',alignItems:'center',gap:4,padding:'0 .25rem'}}
       title={`${s.amarelos} amarelo(s) acumulado(s) antes desta partida`}>
-      {luz(s.luz1, '#facc15', `Luz 1: ${s.amarelos} amarelo(s) no total (1, 4, 7, 10...)`)}
+      {luz(s.luz1, '#facc15', `Luz 1: ${s.amarelos} amarelo(s) no total (1, 4, 7... ou pendurado)`)}
       {luz(s.luz2, '#f59e0b', `Luz 2: PENDURADO — ${s.amarelos} amarelos no total (2, 5, 8, 11...)`)}
       {luz(s.suspenso, '#ef4444', s.suspenso ? `Luz 3: SUSPENSO — ${s.motivoSuspensao}` : 'Luz 3: não suspenso')}
     </span>
@@ -748,7 +761,12 @@ function EscalacaoTab({
       const primario = modo==='titular'
         ? Number(b.titular)-Number(a.titular)
         : ordemPos(a.posicao)-ordemPos(b.posicao);
-      return primario!==0 ? primario : alfa(a,b);
+      if(primario!==0) return primario;
+      if(modo==='posicao'){
+        const d=contagemEscalacao(b.jogador_id,partida,historico).titular-contagemEscalacao(a.jogador_id,partida,historico).titular;
+        if(d!==0) return d;
+      }
+      return alfa(a,b);
     });
     const u={...partida};
     if(isCasa) u.escalacao_casa=esc; else u.escalacao_visitante=esc;
