@@ -10,7 +10,7 @@ import { partidaContabilizada } from './utils';
 //    um múltiplo de 3 foi recebido na última partida do time
 export interface SituacaoDisciplinar {
   amarelos: number;
-  luz1: boolean;            // 1, 4, 7, 10... amarelos
+  luz1: boolean;            // 1, 4, 7... amarelos (também acesa quando pendurado)
   luz2: boolean;            // 2, 5, 8, 11... amarelos (pendurado)
   suspenso: boolean;        // luz 3 (vermelha)
   motivoSuspensao?: string;
@@ -50,7 +50,7 @@ export function situacaoDisciplinar(
 
   const res: SituacaoDisciplinar = {
     amarelos: total,
-    luz1: total % 3 === 1,
+    luz1: total % 3 === 1 || total % 3 === 2, // pendurado também acende a luz 1
     luz2: total % 3 === 2,
     suspenso: false,
   };
@@ -65,4 +65,23 @@ export function situacaoDisciplinar(
     }
   }
   return res;
+}
+
+// Quantas vezes o jogador foi titular / reserva (relacionado no banco) nas
+// partidas contabilizadas anteriores à partida em questão.
+export function contagemEscalacao(
+  jogadorId: string,
+  partidaAtual: Pick<Partida, 'id' | 'data' | 'rodada'>,
+  partidas: Partida[],
+): { titular: number; reserva: number } {
+  const ref = partidaAtual as Partida;
+  let titular = 0, reserva = 0;
+  for (const p of partidas) {
+    if (p.id === partidaAtual.id || !partidaContabilizada(p) || antes(p, ref) >= 0) continue;
+    for (const e of [...(p.escalacao_casa ?? []), ...(p.escalacao_visitante ?? [])]) {
+      if (e.jogador_id !== jogadorId) continue;
+      if (e.titular) titular++; else reserva++;
+    }
+  }
+  return { titular, reserva };
 }
