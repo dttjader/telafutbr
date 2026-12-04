@@ -55,7 +55,14 @@ export function calcBestTeam<T extends JogadorMelhorTime>(jogadores: T[], totalM
   const limiar = totalMinutos * 0.25;
   const com = jogadores.filter(j => j.stats.partidas > 0);
   // Jogadores de linha com >= 25% dos minutos totais do time
-  const comLinha = com.filter(j => j.posicao !== 'GOL' && j.stats.minutos >= limiar);
+  const comLinhaBase = com.filter(j => j.posicao !== 'GOL' && j.stats.minutos >= limiar);
+  // EXCEÇÃO ZAGUEIROS: sempre deve haver ao menos 1 zagueiro titular e 1 reserva.
+  // Se menos de 3 zagueiros atingem (2 titulares + 1 reserva) o mínimo de minutos, os zagueiros com mais
+  // minutos abaixo do corte entram no conjunto elegível.
+  const zagsElegiveis = comLinhaBase.filter(isZAG).length;
+  const zagsExtras = sortBy(com.filter(j => isZAG(j) && j.stats.minutos < limiar), j => j.stats.minutos)
+    .slice(0, Math.max(0, 3 - zagsElegiveis));
+  const comLinha = [...comLinhaBase, ...zagsExtras];
   // Nota de cada jogador de linha: 4 métricas (25% cada), comparadas com os jogadores da mesma posição
   const scoreLinha = criarScoreLinha(comLinha);
 
@@ -79,18 +86,11 @@ export function calcBestTeam<T extends JogadorMelhorTime>(jogadores: T[], totalM
   if (bestLDinTop5 && bestLEinTop5) {
     // 4 defensores: LD + 2 melhores ZAG dos top-5 (excluindo os laterais) + LE
     // "melhores zagueiros" = quem não é lateral e está nos top-5
-    const zagsTop5 = top5def
-      .filter(j => j.id !== bestLDinTop5.id && j.id !== bestLEinTop5.id)
-      // aceitar qualquer posição que não seja lateral (ZAG ou até LAT extra se não houver ZAG)
-      .filter(j => isZAG(j))
-      .slice(0, 2);
-
-    // Se não houver 2 ZAGs nos top-5, completar com os melhores não-lateral
-    const zagsOuDef = zagsTop5.length >= 2
-      ? zagsTop5
-      : top5def
-          .filter(j => j.id !== bestLDinTop5.id && j.id !== bestLEinTop5.id)
-          .slice(0, 2);
+    // Só zagueiros entram aqui (nunca um 3º lateral): primeiro os dos top-5 e,
+    // se faltar, os melhores zagueiros restantes do grupo elegível.
+    const zagsOrdenados = sortBy(comLinha.filter(isZAG), scoreLinha);
+    const zagsTop5 = top5def.filter(isZAG);
+    const zagsOuDef = [...zagsTop5, ...zagsOrdenados.filter(z => !zagsTop5.includes(z))].slice(0, 2);
 
     defesa = [
       { jogador: bestLDinTop5, role: 'LD' },
@@ -102,7 +102,12 @@ export function calcBestTeam<T extends JogadorMelhorTime>(jogadores: T[], totalM
   } else {
     // Sem um lado completo: pegar os 3 melhores ZAGs dentro dos top-5
     // (se não houver 3 ZAGs nos top-5, pegar apenas os disponíveis)
-    const zagsTop5 = top5def.filter(isZAG).slice(0, 3);
+    let zagsTop5 = top5def.filter(isZAG).slice(0, 3);
+    // Sem nenhum zagueiro nos top-5: garante ao menos o melhor zagueiro elegível
+    if (zagsTop5.length === 0) {
+      const melhorZag = sortBy(comLinha.filter(isZAG), scoreLinha)[0];
+      if (melhorZag) zagsTop5 = [melhorZag];
+    }
     defesa = zagsTop5.map(j => ({ jogador: j, role: 'ZAG' }));
 
     // Laterais que estavam nos top-5 mas não entraram na defesa ficam disponíveis para o meio
@@ -112,7 +117,7 @@ export function calcBestTeam<T extends JogadorMelhorTime>(jogadores: T[], totalM
 
   defesa.forEach(d => usedIds.add(d.jogador.id));
   const nDef = defesa.length; // 3 ou 4
-  const lateraisNaDefesa = nDef === 4; // true = laterais já foram usados na defesa
+  const lateraisNaDefesa = defesa.some(d => isLAT(d.jogador)); // true = laterais já foram usados na defesa
 
   // ── BLOCO DE MEIO-CAMPO ───────────────────────────────────────────────────
   // Pool base: VOL + MC + MO (disponíveis, já excluindo usados)
@@ -277,6 +282,11 @@ export function calcBestTeam<T extends JogadorMelhorTime>(jogadores: T[], totalM
       for (const filtro of porRole(t.role)) {
         const cand = sortBy(comLinha.filter(j => filtro(j) && !ocupados.has(j.id)), scoreLinha)[0];
         if (cand) { escolhido = cand; break; }
+      }
+      // EXCEÇÃO ZAGUEIROS: sem reserva elegível, usa o zagueiro com mais minutos
+      // mesmo abaixo do corte de minutos.
+      if (!escolhido && t.role === 'ZAG') {
+        escolhido = sortBy(com.filter(j => isZAG(j) && !ocupados.has(j.id)), j => j.stats.minutos)[0] ?? null;
       }
     }
     if (escolhido) ocupados.add(escolhido.id);
