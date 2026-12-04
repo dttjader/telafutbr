@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { EscudoTime } from '@/components/EscudoTime';
 import { Time } from '@/lib/types';
 import { NAC_FLAG } from '@/lib/nacionalidades';
+import { MelhorTimeGeral, MelhorTimeGeralView } from '@/components/MelhorTimeGeral';
 
 interface RankingTecnico {
   tecnico_id: string; j: number; v: number; e: number; d: number;
@@ -12,6 +13,7 @@ interface RankingTecnico {
 }
 
 export interface Props {
+  melhorTime: MelhorTimeGeralView | null;
   totalJogos: number;
   totalGols: number;
   totalGolsCasa: number;
@@ -140,7 +142,7 @@ const SubSections = ({ totalJogos, totalGols, totalArbitros, totalArbitrosPrinci
 );
 
 export function DadosClient({
-  totalJogos, totalGols, totalGolsCasa, totalGolsVis,
+  melhorTime, totalJogos, totalGols, totalGolsCasa, totalGolsVis,
   placaresFrequentes,
   rankingEstadio, rankingCidade = [], rankingEstado,
   rankingTecnicos, totalRodadas, tecnicos, times,
@@ -405,6 +407,8 @@ export function DadosClient({
             </>
           )}
         </div>
+
+        {melhorTime && <MelhorTimeGeral dados={melhorTime} times={times} />}
       </div>
     </div>
   );

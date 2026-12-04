@@ -1,5 +1,8 @@
 import { getPartidas, getTimes, getEstadios, getJogadores, getTecnicos } from '@/lib/data';
 import { DadosClient } from './DadosClient';
+import { calcBestTeam } from '@/lib/melhorTimeCalc';
+import { calcularStatsJogadores, minutosPorTime } from '@/lib/statsJogadores';
+import type { JogadorView, MelhorTimeGeralView } from '@/components/MelhorTimeGeral';
 import { partidaContabilizada } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
@@ -141,8 +144,38 @@ export default async function DadosPage() {
     .map(r => ({ ...r, pts: r.v * 3 + r.e, aproveitamento: r.j > 0 ? Math.round((r.v * 3 + r.e) / (r.j * 3) * 100) : 0 }))
     .sort((a, b) => b.aproveitamento - a.aproveitamento || b.v - a.v);
 
+  // ── Melhor Time geral (todos os clubes) ───────────────────────────────────
+  const statsJogadores = calcularStatsJogadores(partidas, jogadores);
+  const candidatos = jogadores.map(j => ({ ...j, stats: statsJogadores[j.id] })).filter(j => j.stats);
+  // Mínimo de minutos: 25% dos minutos do time que mais jogou
+  const maxMinutosTime = Math.max(0, ...Object.values(minutosPorTime(partidas)));
+  const bt = candidatos.some(j => j.stats.partidas > 0) ? calcBestTeam(candidatos, maxMinutosTime) : null;
+
+  const view = (j: (typeof candidatos)[number]): JogadorView => {
+    const anteriores: string[] = [];
+    for (const tr of j.transferencias) {
+      if (tr.time_id === j.time_atual || tr.time_id === 'outros' || anteriores.includes(tr.time_id)) continue;
+      anteriores.push(tr.time_id);
+    }
+    return {
+      id: j.id, nome: j.nome, numero: j.numero, posicao: j.posicao, time_atual: j.time_atual,
+      anteriores: anteriores.slice(-4),
+      partidas: j.stats.partidas, minutos: j.stats.minutos, gols: j.stats.gols,
+      gols_sofridos: j.stats.gols_sofridos, amarelos: j.stats.cartoes_amarelos, vermelhos: j.stats.cartoes_vermelhos,
+    };
+  };
+  const melhorTime: MelhorTimeGeralView | null = bt && bt.goleiro ? {
+    goleiro: view(bt.goleiro),
+    defesa: bt.defesa.map(s => ({ jogador: view(s.jogador), role: s.role })),
+    meios: bt.meios.map(s => ({ jogador: view(s.jogador), role: s.role })),
+    ataque: bt.ataque.map(s => ({ jogador: view(s.jogador), role: s.role })),
+    reservas: bt.reservas.map(r => ({ jogador: r.jogador ? view(r.jogador) : null, role: r.role, titular: view(r.titular) })),
+    lateraisNoMeio: bt.lateraisNoMeio, nDef: bt.nDef, nMei: bt.nMei, nAta: bt.nAta,
+  } : null;
+
   return (
     <DadosClient
+      melhorTime={melhorTime}
       totalJogos={totalJogos}
       totalGols={totalGols}
       totalGolsCasa={totalGolsCasa}
