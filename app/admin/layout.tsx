@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 const adminLinks = [
   { href: '/admin/times',     label: '🛡️ Times'         },
   { href: '/admin/estadios',  label: '🏟️ Estádios'      },
+  { href: '/admin/elenco',    label: '✅ Elenco'        },
   { href: '/admin/jogadores', label: '👤 Jogadores'     },
   { href: '/admin/tecnicos',  label: '📋 Técnicos'      },
   { href: '/admin/partidas',  label: '⚽ Partidas', alt: '/admin/partida' },
