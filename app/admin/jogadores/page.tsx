@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { Jogador, Time, SubPosicao, Nacionalidade } from '@/lib/types';
-import { clientGetJogadores, clientGetTimes, clientUpsertJogador, clientDeleteJogador, uid } from '@/lib/client';
+import { clientGetJogadores, clientGetTimes, clientUpsertJogador, clientDeleteJogador, clientSetJogadorTemporada, clientTemporadaSelecionada, uid } from '@/lib/client';
 import { NAC_FLAG, opcoesNacionalidade } from '@/lib/nacionalidades';
 import { calcularIdade, idadeJogador } from '@/lib/utils';
 import { ApiFootballBadge } from '@/components/ApiFootballBadge';
@@ -104,8 +104,9 @@ export default function AdminJogadores() {
         transferencias = [{ time_id: form.time_atual, data: form.dataTransferencia }];
       }
 
+      const jogadorId = editId || `j${uid()}`;
       await clientUpsertJogador({
-        id: editId || `j${uid()}`,
+        id: jogadorId,
         nome: form.nome,
         idade: form.idade ? +form.idade : undefined, // legado, preservado
         data_nascimento: form.dataNascimento || null,
@@ -119,6 +120,8 @@ export default function AdminJogadores() {
         alias_opta: form.aliasOpta.trim() || undefined,
         api_football_id: form.apiFootballId ? +form.apiFootballId : null,
       });
+      // Vínculo com o time na temporada selecionada (salvar aqui já confirma o jogador)
+      await clientSetJogadorTemporada(await clientTemporadaSelecionada(), jogadorId, novoTimeId, true);
       flash(true, editId ? 'Jogador atualizado!' : 'Jogador cadastrado!');
       setForm(emptyForm()); setEditId(null); load();
     } catch (e) { flash(false, 'Erro: ' + String(e)); }
