@@ -1066,7 +1066,9 @@ export default function AdminPartidaEventos() {
   };
 
   const load = useCallback(async () => {
-    const [p,t,j,tc] = await Promise.all([clientGetPartida(id), clientGetTimes(), clientGetJogadores(), clientGetTecnicos()]);
+    const p = await clientGetPartida(id);
+    // Elenco e técnicos valem para a temporada da PARTIDA, não a selecionada no menu
+    const [t,j,tc] = await Promise.all([clientGetTimes(), clientGetJogadores(p?.temporada), clientGetTecnicos(p?.temporada)]);
     setPartida(p); setTimes(t); setJogadores(j); setTecnicos(tc);
     if (p) { try { setHistorico(await clientGetPartidas(p.temporada, p.divisao)); } catch { setHistorico([]); } }
   },[id]);
