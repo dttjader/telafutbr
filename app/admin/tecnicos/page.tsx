@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 import { Tecnico, Time } from '@/lib/types';
 import { opcoesNacionalidade } from '@/lib/nacionalidades';
-import { clientGetTecnicos, clientGetTimes, clientUpsertTecnico, clientDeleteTecnico, uid } from '@/lib/client';
+import { clientGetTecnicos, clientGetTimes, clientUpsertTecnico, clientDeleteTecnico, clientSetTecnicoTemporada, clientTemporadaSelecionada, uid } from '@/lib/client';
 
 const emptyForm = () => ({
   nome: '', nacionalidade: '', time_atual: '',
@@ -82,14 +82,17 @@ export default function AdminTecnicos() {
         }
       }
 
+      const tecnicoId = editId || `tc${uid()}`;
       await clientUpsertTecnico({
-        id: editId || `tc${uid()}`,
+        id: tecnicoId,
         nome: form.nome,
         nacionalidade: form.nacionalidade || undefined,
         time_atual: timeAtual,
         ativo,
         historico,
       });
+      // Vínculo com o time na temporada selecionada (salvar aqui já confirma o técnico)
+      await clientSetTecnicoTemporada(await clientTemporadaSelecionada(), tecnicoId, timeAtual, true);
 
       flash(true, editId ? 'Técnico atualizado!' : 'Técnico cadastrado!');
       setForm(emptyForm()); setEditId(null); load();
