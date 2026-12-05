@@ -1,5 +1,7 @@
 import { supabase } from './supabase';
 import { Time, Jogador } from './types';
+import { getJogadores } from './data';
+import { getTemporadas, temporadaAtualDe } from './temporada';
 import {
   afGetTeamsByLeague,
   afGetSquad,
@@ -197,6 +199,8 @@ export async function sincronizarJogadores(limiteTimes?: number): Promise<Result
   if (error) throw error;
 
   const times = (locais as (Time & { api_football_id: number })[]).slice(0, limiteTimes);
+  // O elenco da API é o atual: compara com o elenco confirmado da temporada atual
+  const jogadoresDaTemporada = await getJogadores(temporadaAtualDe(await getTemporadas()));
 
   const { restantes } = await getOrcamentoRestante();
   if (restantes < times.length) {
@@ -213,7 +217,7 @@ export async function sincronizarJogadores(limiteTimes?: number): Promise<Result
       const squads = await afGetSquad(time.api_football_id);
       const jogadoresAF = squads[0]?.players ?? [];
 
-      const { data: jogadoresLocais } = await supabase.from('jogadores').select('*').eq('time_atual', time.id);
+      const jogadoresLocais = jogadoresDaTemporada.filter(j => j.time_atual === time.id);
 
       const jogadoresAtualizados: { id: string; nome: string; api_football_id: number }[] = [];
       const naoEncontrados: { id_api: number; nome_api: string; posicao_sugerida: string }[] = [];

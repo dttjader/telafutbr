@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { Partida, Gol, Cartao, Substituicao, EscalacaoJogador } from './types';
+import { getJogadores } from './data';
 import {
   afGetFixturesH2H,
   afGetFixtureEvents,
@@ -91,10 +92,9 @@ export async function preVisualizarImportacao(partida: Partida): Promise<Preview
   const avisos: string[] = [];
 
   // Mapa api_football_id (jogador) → id local, considerando os dois times
-  const { data: jogadoresLocais } = await supabase
-    .from('jogadores')
-    .select('*')
-    .in('time_atual', [partida.time_casa_id, partida.time_visitante_id]);
+  // Elenco confirmado de cada time na temporada da partida
+  const jogadoresLocais = (await getJogadores(partida.temporada))
+    .filter(j => j.time_atual === partida.time_casa_id || j.time_atual === partida.time_visitante_id);
   const mapaJogadores = new Map<number, string>();
   for (const j of jogadoresLocais ?? []) {
     if (j.api_football_id) mapaJogadores.set(j.api_football_id, j.id);

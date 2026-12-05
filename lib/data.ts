@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { Estadio, Time, Jogador, Partida } from './types';
+import { Estadio, Time, Jogador, Partida, Tecnico, TemporadaJogador, TemporadaTecnico } from './types';
 import { temporadaSelecionada, divisaoSelecionada } from './temporada';
 import { ordenarClassificacao } from './classificacao';
 import { partidaContabilizada } from './utils';
@@ -47,16 +47,46 @@ export async function getTime(id: string): Promise<Time | null> {
 }
 
 // ── Jogadores ─────────────────────────────────────────────
-export async function getJogadores(): Promise<Jogador[]> {
-  const { data, error } = await supabase.from('jogadores').select('*').order('nome');
-  if (error) throw error;
-  return data as Jogador[];
+// Lê todas as linhas (o Supabase limita cada resposta a 1000 registros).
+async function selecionarTudo<T>(tabela: string, ano: number): Promise<T[]> {
+  const linhas: T[] = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await supabase.from(tabela).select('*').eq('temporada', ano).range(de, de + 999);
+    if (error) throw error;
+    linhas.push(...(data as T[]));
+    if (!data || data.length < 1000) break;
+  }
+  return linhas;
 }
 
-export async function getJogador(id: string): Promise<Jogador | null> {
+// `time_atual` passa a ser o time do jogador NA TEMPORADA: só vale se ele estiver confirmado
+// (senão fica 'outros', como inativo). Temporada sem nenhum vínculo cadastrado usa o cadastro geral.
+function aplicarTemporadaJogadores(jogadores: Jogador[], linhas: TemporadaJogador[]): Jogador[] {
+  if (linhas.length === 0) return jogadores;
+  const porId = new Map(linhas.map(l => [l.jogador_id, l]));
+  return jogadores.map(j => {
+    const l = porId.get(j.id);
+    return { ...j, time_atual: l?.confirmado ? (l.time_id ?? 'outros') : 'outros' };
+  });
+}
+
+export async function getJogadores(temporada?: number): Promise<Jogador[]> {
+  const ano = temporada ?? await temporadaSelecionada();
+  const [{ data, error }, linhas] = await Promise.all([
+    supabase.from('jogadores').select('*').order('nome'),
+    selecionarTudo<TemporadaJogador>('temporada_jogadores', ano),
+  ]);
+  if (error) throw error;
+  return aplicarTemporadaJogadores(data as Jogador[], linhas);
+}
+
+export async function getJogador(id: string, temporada?: number): Promise<Jogador | null> {
   const { data, error } = await supabase.from('jogadores').select('*').eq('id', id).single();
   if (error) return null;
-  return data as Jogador;
+  const ano = temporada ?? await temporadaSelecionada();
+  const { data: linha } = await supabase.from('temporada_jogadores').select('*').eq('temporada', ano).eq('jogador_id', id).maybeSingle();
+  // Sem vínculo na temporada: mantém o cadastro geral (a página só exibe o histórico do jogador)
+  return linha ? aplicarTemporadaJogadores([data as Jogador], [linha as TemporadaJogador])[0] : (data as Jogador);
 }
 
 export async function upsertJogador(jogador: Jogador): Promise<Jogador> {
@@ -128,10 +158,22 @@ export async function calcularTabela() {
 }
 
 // ── Técnicos ──────────────────────────────────────────────
-export async function getTecnicos(): Promise<import('./types').Tecnico[]> {
-  const { data, error } = await supabase.from('tecnicos').select('*').order('nome');
+// Mesma regra dos jogadores: time e situação (ativo) valem para a temporada, e só se confirmados.
+export async function getTecnicos(temporada?: number): Promise<Tecnico[]> {
+  const ano = temporada ?? await temporadaSelecionada();
+  const [{ data, error }, linhas] = await Promise.all([
+    supabase.from('tecnicos').select('*').order('nome'),
+    selecionarTudo<TemporadaTecnico>('temporada_tecnicos', ano),
+  ]);
   if (error) throw error;
-  return data as import('./types').Tecnico[];
+  const tecnicos = data as Tecnico[];
+  if (linhas.length === 0) return tecnicos;
+  const porId = new Map(linhas.map(l => [l.tecnico_id, l]));
+  return tecnicos.map(t => {
+    const l = porId.get(t.id);
+    const timeId = l?.confirmado ? l.time_id : null;
+    return { ...t, time_atual: timeId, ativo: !!timeId };
+  });
 }
 
 export async function calcularRankingTecnicos() {

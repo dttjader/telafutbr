@@ -138,6 +138,22 @@ export interface TemporadaTime {
   divisao: number;
 }
 
+// Vínculo de um jogador com um time em UMA temporada. `confirmado` é a validação
+// manual de que ele segue disponível naquela temporada (evita ficar no time por esquecimento).
+export interface TemporadaJogador {
+  temporada: number;
+  jogador_id: string;
+  time_id: string | null;
+  confirmado: boolean;
+}
+
+export interface TemporadaTecnico {
+  temporada: number;
+  tecnico_id: string;
+  time_id: string | null;
+  confirmado: boolean;
+}
+
 export interface Partida {
   id: string;
   temporada: number; // ano do campeonato (ex.: 2026)

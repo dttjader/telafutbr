@@ -1,6 +1,6 @@
 // Client-safe Supabase calls — importável em Client Components ('use client')
 import { createClient } from '@supabase/supabase-js';
-import { Estadio, Time, Jogador, Partida, Temporada, TemporadaTime } from './types';
+import { Estadio, Time, Jogador, Partida, Temporada, TemporadaTime, Tecnico, TemporadaJogador, TemporadaTecnico } from './types';
 import { COOKIE_TEMPORADA, COOKIE_DIVISAO, ANO_PADRAO } from './utils';
 
 function getClient() {
@@ -37,10 +37,69 @@ export async function clientGetTimes(): Promise<Time[]> {
 }
 
 // ── Jogadores ─────────────────────────────────────────────
-export async function clientGetJogadores(): Promise<Jogador[]> {
-  const { data, error } = await getClient().from('jogadores').select('*').order('nome');
+// Lê todas as linhas de uma tabela de vínculo da temporada (o Supabase limita cada resposta a 1000).
+async function selecionarTudoTemporada<T>(tabela: string, ano: number): Promise<T[]> {
+  const linhas: T[] = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await getClient().from(tabela).select('*').eq('temporada', ano).range(de, de + 999);
+    if (error) throw error;
+    linhas.push(...(data as T[]));
+    if (!data || data.length < 1000) break;
+  }
+  return linhas;
+}
+
+export async function clientGetTemporadaJogadores(ano: number): Promise<TemporadaJogador[]> {
+  return selecionarTudoTemporada<TemporadaJogador>('temporada_jogadores', ano);
+}
+
+export async function clientGetTemporadaTecnicos(ano: number): Promise<TemporadaTecnico[]> {
+  return selecionarTudoTemporada<TemporadaTecnico>('temporada_tecnicos', ano);
+}
+
+// Mesma regra do servidor (lib/data.ts): time do jogador na temporada, só se confirmado.
+// Sem nenhum vínculo cadastrado na temporada, vale o cadastro geral.
+export async function clientGetJogadores(temporada?: number): Promise<Jogador[]> {
+  const ano = temporada ?? await clientTemporadaSelecionada();
+  const [{ data, error }, linhas] = await Promise.all([
+    getClient().from('jogadores').select('*').order('nome'),
+    clientGetTemporadaJogadores(ano),
+  ]);
   if (error) throw error;
-  return data as Jogador[];
+  if (linhas.length === 0) return data as Jogador[];
+  const porId = new Map(linhas.map(l => [l.jogador_id, l]));
+  return (data as Jogador[]).map(j => {
+    const l = porId.get(j.id);
+    return { ...j, time_atual: l?.confirmado ? (l.time_id ?? 'outros') : 'outros' };
+  });
+}
+
+// Grava o vínculo do jogador com um time na temporada (e a confirmação).
+export async function clientSetJogadorTemporada(ano: number, jogadorId: string, timeId: string | null, confirmado = true): Promise<void> {
+  const { error } = await getClient().from('temporada_jogadores')
+    .upsert({ temporada: ano, jogador_id: jogadorId, time_id: timeId, confirmado });
+  if (error) throw error;
+}
+
+export async function clientSetTecnicoTemporada(ano: number, tecnicoId: string, timeId: string | null, confirmado = true): Promise<void> {
+  const { error } = await getClient().from('temporada_tecnicos')
+    .upsert({ temporada: ano, tecnico_id: tecnicoId, time_id: timeId, confirmado });
+  if (error) throw error;
+}
+
+// Confirma vários de uma vez (botão "confirmar todos do time").
+export async function clientConfirmarJogadores(ano: number, ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const { error } = await getClient().from('temporada_jogadores')
+    .update({ confirmado: true }).eq('temporada', ano).in('jogador_id', ids);
+  if (error) throw error;
+}
+
+export async function clientConfirmarTecnicos(ano: number, ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const { error } = await getClient().from('temporada_tecnicos')
+    .update({ confirmado: true }).eq('temporada', ano).in('tecnico_id', ids);
+  if (error) throw error;
 }
 
 export async function clientUpsertJogador(jogador: Partial<Jogador> & { id: string }): Promise<Jogador> {
@@ -137,6 +196,16 @@ export async function clientCriarTemporada(ano: number, configBase: unknown): Pr
       const { error: e3 } = await c.from('temporada_times').insert(tt.map(r => ({ temporada: ano, time_id: r.time_id, divisao: r.divisao })));
       if (e3) throw e3;
     }
+    // Elenco e comissão: copiados da temporada anterior como PENDENTES — cada um precisa ser
+    // confirmado em Admin/Elenco antes de valer na temporada nova.
+    for (const [tabela, chave] of [['temporada_jogadores', 'jogador_id'], ['temporada_tecnicos', 'tecnico_id']] as const) {
+      const antigos = await selecionarTudoTemporada<Record<string, unknown>>(tabela, anteriores[0].ano);
+      for (let i = 0; i < antigos.length; i += 500) {
+        const lote = antigos.slice(i, i + 500).map(r => ({ temporada: ano, [chave]: r[chave], time_id: r.time_id, confirmado: false }));
+        const { error: e4 } = await c.from(tabela).insert(lote);
+        if (e4) throw e4;
+      }
+    }
   }
   const { error: e2 } = await c.from('configuracoes').upsert({ chave: `classificacao:${ano}`, valor: configBase });
   if (e2) throw e2;
@@ -176,10 +245,21 @@ export async function clientDeletePartida(id: string): Promise<void> {
 }
 
 // ── Técnicos ──────────────────────────────────────────────
-export async function clientGetTecnicos(): Promise<import('./types').Tecnico[]> {
-  const { data, error } = await getClient().from('tecnicos').select('*').order('nome');
+export async function clientGetTecnicos(temporada?: number): Promise<Tecnico[]> {
+  const ano = temporada ?? await clientTemporadaSelecionada();
+  const [{ data, error }, linhas] = await Promise.all([
+    getClient().from('tecnicos').select('*').order('nome'),
+    clientGetTemporadaTecnicos(ano),
+  ]);
   if (error) throw error;
-  return data as import('./types').Tecnico[];
+  const tecnicos = data as Tecnico[];
+  if (linhas.length === 0) return tecnicos;
+  const porId = new Map(linhas.map(l => [l.tecnico_id, l]));
+  return tecnicos.map(t => {
+    const l = porId.get(t.id);
+    const timeId = l?.confirmado ? l.time_id : null;
+    return { ...t, time_atual: timeId, ativo: !!timeId };
+  });
 }
 
 export async function clientUpsertTecnico(tecnico: Partial<import('./types').Tecnico> & { id: string }): Promise<import('./types').Tecnico> {
