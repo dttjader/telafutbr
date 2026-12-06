@@ -3,7 +3,7 @@ import { DadosClient } from './DadosClient';
 import { calcBestTeam } from '@/lib/melhorTimeCalc';
 import { calcularStatsJogadores, minutosPorTime } from '@/lib/statsJogadores';
 import type { JogadorView, MelhorTimeGeralView } from '@/components/MelhorTimeGeral';
-import { partidaContabilizada } from '@/lib/utils';
+import { partidaContabilizada, tecnicosRegistrados } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -126,8 +126,8 @@ export default async function DadosPage() {
       r.j++; r.gp += gf; r.gc += gc;
       if (gf > gc) r.v++; else if (gf < gc) r.d++; else r.e++;
     };
-    processar(p.tecnico_casa_id, true);
-    processar(p.tecnico_visitante_id, false);
+    for (const r of tecnicosRegistrados(p, true)) processar(r.tecnico_id, true);
+    for (const r of tecnicosRegistrados(p, false)) processar(r.tecnico_id, false);
 
     for (const c of p.cartoes) {
       if (c.tipo !== 'amarelo_tecnico' && c.tipo !== 'vermelho_tecnico') continue;
