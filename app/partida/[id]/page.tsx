@@ -1,3 +1,4 @@
+import { tecnicosRegistrados } from '@/lib/utils';
 import { notFound } from 'next/navigation';
 import { getPartida, getTimes, getJogadores, getEstadios, getTecnicos, formatDate } from '@/lib/data';
 import { EscudoTime } from '@/components/EscudoTime';
@@ -187,11 +188,19 @@ export default async function PartidaPage({params}:{params:Promise<{id:string}>}
         )}
 
         <div style={sS}><h3 style={sT}>🧑‍💼 Técnicos</h3>
-          {[['Mandante',partida.tecnico_casa_id],['Visitante',partida.tecnico_visitante_id]].map(([lado,tid]:any)=>(
-            <div key={lado} style={{display:'flex',justifyContent:'space-between',padding:'.45rem .75rem',background:'var(--surface2)',borderRadius:6,marginBottom:'.3rem',fontSize:'.875rem'}}>
-              <span style={{color:'var(--text-muted)'}}>{lado}</span><strong>{nomeTecnico(tid)}</strong>
-            </div>
-          ))}
+          {[['Mandante',true],['Visitante',false]].map(([lado,isCasa]:any)=>{
+            const regs=tecnicosRegistrados(partida,isCasa);
+            return (
+              <div key={lado} style={{display:'flex',justifyContent:'space-between',gap:'1rem',padding:'.45rem .75rem',background:'var(--surface2)',borderRadius:6,marginBottom:'.3rem',fontSize:'.875rem'}}>
+                <span style={{color:'var(--text-muted)'}}>{lado}</span>
+                <span style={{textAlign:'right'}}>
+                  {regs.length===0?<strong>{nomeTecnico(null)}</strong>:regs.map((r,i)=>(
+                    <span key={r.tecnico_id}>{i>0&&<span style={{color:'var(--text-muted)'}}> · </span>}<strong>{nomeTecnico(r.tecnico_id)}</strong>{r.motivo&&<span style={{color:'var(--text-muted)',fontSize:'.75rem'}}> ({r.motivo==='expulso'?'após expulsão do técnico':'substituto'})</span>}</span>
+                  ))}
+                </span>
+              </div>
+            );
+          })}
         </div>
 
         {partida.gols.length>0&&(
