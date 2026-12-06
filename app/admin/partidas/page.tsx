@@ -86,6 +86,11 @@ export default function AdminPartidas() {
         acrescimo_primeiro:+form.acrescimo_primeiro, acrescimo_segundo:+form.acrescimo_segundo,
         tecnico_casa_id: form.tecnico_casa_id || null,
         tecnico_visitante_id: form.tecnico_visitante_id || null,
+        // Trocar o técnico principal aqui refaz a lista de técnicos registrados da partida
+        ...(form.tecnico_casa_id !== (existente?.tecnico_casa_id ?? '')
+          ? { tecnicos_casa: form.tecnico_casa_id ? [{ tecnico_id: form.tecnico_casa_id, motivo: null }] : [] } : {}),
+        ...(form.tecnico_visitante_id !== (existente?.tecnico_visitante_id ?? '')
+          ? { tecnicos_visitante: form.tecnico_visitante_id ? [{ tecnico_id: form.tecnico_visitante_id, motivo: null }] : [] } : {}),
         arbitragem:{principal:form.arb_principal,assistente1:form.arb_ass1,assistente2:form.arb_ass2,quarto:form.arb_quarto,var:form.arb_var},
         link_transfermarkt: form.link_transfermarkt.trim() || undefined,
         link_cbf: form.link_cbf.trim() || undefined,
