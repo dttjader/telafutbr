@@ -7,7 +7,7 @@ import {
   fmtInt, fmtDec, fmtPct, TAMANHO_TOP, type RankingItem,
 } from '@/lib/rankings';
 import { ordenarClassificacao } from '@/lib/classificacao';
-import { partidaContabilizada } from '@/lib/utils';
+import { partidaContabilizada, tecnicosRegistrados } from '@/lib/utils';
 
 // Página principal do site — mostra o painel Resumo, alimentado por versões
 // condensadas das outras telas do site. Novas seções devem ser adicionadas
@@ -496,8 +496,8 @@ export default async function Home() {
       r.j++;
       if (gf > gc) r.v++; else if (gf === gc) r.e++;
     };
-    processar(p.tecnico_casa_id, true);
-    processar(p.tecnico_visitante_id, false);
+    for (const r of tecnicosRegistrados(p, true)) processar(r.tecnico_id, true);
+    for (const r of tecnicosRegistrados(p, false)) processar(r.tecnico_id, false);
   }
   const top5Tecnicos = Object.values(tecnicoMap)
     .map(r => ({ ...r, aproveitamento: r.j > 0 ? Math.round((r.v * 3 + r.e) / (r.j * 3) * 100) : 0 }))
