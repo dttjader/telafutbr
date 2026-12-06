@@ -6,6 +6,22 @@ export function partidaContabilizada(p: { status: string }): boolean {
   return p.status === 'encerrada' || p.status === 'ao_vivo';
 }
 
+// Técnicos registrados de um lado da partida (principal primeiro). Partidas sem a lista
+// preenchida usam o campo antigo tecnico_*_id, então os dados atuais seguem valendo.
+export function tecnicosRegistrados(
+  p: {
+    tecnico_casa_id: string | null; tecnico_visitante_id: string | null;
+    tecnicos_casa?: { tecnico_id: string; motivo: 'expulso' | 'substituido' | null }[];
+    tecnicos_visitante?: { tecnico_id: string; motivo: 'expulso' | 'substituido' | null }[];
+  },
+  isCasa: boolean,
+): { tecnico_id: string; motivo: 'expulso' | 'substituido' | null }[] {
+  const lista = (isCasa ? p.tecnicos_casa : p.tecnicos_visitante) ?? [];
+  if (lista.length > 0) return lista;
+  const principal = isCasa ? p.tecnico_casa_id : p.tecnico_visitante_id;
+  return principal ? [{ tecnico_id: principal, motivo: null }] : [];
+}
+
 // Idade em anos completos a partir de uma data AAAA-MM-DD (null se inválida).
 export function calcularIdade(dataNascimento?: string | null, hoje: Date = new Date()): number | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dataNascimento ?? '');

@@ -14,6 +14,13 @@ export interface Tecnico {
   historico: HistoricoTecnico[];
 }
 
+// Técnico registrado numa partida. O principal tem motivo null; um segundo técnico só entra
+// se o principal foi expulso ou substituído.
+export interface TecnicoDaPartida {
+  tecnico_id: string;
+  motivo: 'expulso' | 'substituido' | null;
+}
+
 export interface Estadio {
   id: string;
   nome: string;
@@ -171,8 +178,10 @@ export interface Partida {
   acrescimo_primeiro: number;
   acrescimo_segundo: number;
   arbitragem: Arbitragem;
-  tecnico_casa_id: string | null;
+  tecnico_casa_id: string | null;      // técnico principal (o primeiro de tecnicos_casa)
   tecnico_visitante_id: string | null;
+  tecnicos_casa?: TecnicoDaPartida[];   // técnicos registrados na partida (principal + substitutos)
+  tecnicos_visitante?: TecnicoDaPartida[];
   escalacao_casa: EscalacaoJogador[];
   escalacao_visitante: EscalacaoJogador[];
   gols: Gol[];

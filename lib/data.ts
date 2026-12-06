@@ -2,7 +2,7 @@ import { supabase } from './supabase';
 import { Estadio, Time, Jogador, Partida, Tecnico, TemporadaJogador, TemporadaTecnico } from './types';
 import { temporadaSelecionada, divisaoSelecionada } from './temporada';
 import { ordenarClassificacao } from './classificacao';
-import { partidaContabilizada } from './utils';
+import { partidaContabilizada, tecnicosRegistrados } from './utils';
 
 // IDs reservados que não são times reais
 const PSEUDO_TIME_IDS = new Set(['outros']);
@@ -191,8 +191,8 @@ export async function calcularRankingTecnicos() {
       r.j++; r.gp += gf; r.gc += gc;
       if (gf > gc) r.v++; else if (gf < gc) r.d++; else r.e++;
     };
-    processar(p.tecnico_casa_id, true);
-    processar(p.tecnico_visitante_id, false);
+    for (const r of tecnicosRegistrados(p, true)) processar(r.tecnico_id, true);
+    for (const r of tecnicosRegistrados(p, false)) processar(r.tecnico_id, false);
   }
 
   return Object.values(map)
