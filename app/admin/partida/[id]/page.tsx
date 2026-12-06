@@ -1,9 +1,10 @@
 'use client';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams } from 'next/navigation';
-import { Partida, Time, Jogador, Tecnico, Gol, Cartao, Substituicao, EscalacaoJogador, StatsJogador } from '@/lib/types';
+import { Partida, Time, Jogador, Tecnico, TecnicoDaPartida, Gol, Cartao, Substituicao, EscalacaoJogador, StatsJogador } from '@/lib/types';
 import { clientGetPartida, clientGetPartidas, clientGetTimes, clientGetJogadores, clientUpsertPartida, clientGetTecnicos, uid } from '@/lib/client';
 import { situacaoDisciplinar, contagemEscalacao } from '@/lib/disciplina';
+import { tecnicosRegistrados } from '@/lib/utils';
 import { ImportarApiFootballTab } from './ImportarApiFootballTab';
 import { ImportarStatsImagem } from '@/components/ImportarStatsImagem';
 
@@ -365,7 +366,10 @@ function CartoesTab({
             <div className="form-group" style={{width:220,margin:0}}><label>Técnico *</label>
               <select className="evt-field" style={selectSt} value={form.tecnico_id} onChange={f('tecnico_id')}>
                 <option value="">Selecione...</option>
-                {tecnicosDaPartida.map(t=><option key={t.id} value={t.id}>{t.nome} ({t.id===partida.tecnico_casa_id?timeCasa?.sigla:timeVis?.sigla})</option>)}
+                {tecnicosRegistrados(partida,form.time_id===partida.time_casa_id).map(r=>{
+                  const nome=tecnicosDaPartida.find(t=>t.id===r.tecnico_id)?.nome??r.tecnico_id;
+                  return <option key={r.tecnico_id} value={r.tecnico_id}>{nome}{r.motivo?` (${r.motivo==='expulso'?'após expulsão':'substituto'})`:''}</option>;
+                })}
               </select>
             </div>
           ) : (
@@ -564,10 +568,14 @@ function SubsTab({
 function EscalacaoBlock({
   isCasa, esc, time, lista,
   addJog, completarEscalacao, adicionarTodosAZ, ordenarEscalacao, updJogador, upd, rem,
-  partida, historico,
+  partida, historico, tecnicosReg, tecnicosOpcoes, todosTecnicos, onTecnicos,
 }: {
   partida: Partida;
   historico: Partida[];
+  tecnicosReg: TecnicoDaPartida[];
+  tecnicosOpcoes: Tecnico[];
+  todosTecnicos: Tecnico[];
+  onTecnicos: (regs: TecnicoDaPartida[]) => void;
   isCasa: boolean;
   esc: EscalacaoJogador[];
   time: Time | undefined;
@@ -599,6 +607,9 @@ function EscalacaoBlock({
           <button className="btn btn-primary btn-sm" onClick={()=>addJog(isCasa)}>+ Jogador</button>
         </div>
       </div>
+      <TecnicosBloco
+        isCasa={isCasa} partida={partida} regs={tecnicosReg} opcoes={tecnicosOpcoes} todos={todosTecnicos} onChange={onTecnicos}
+      />
       {esc.length===0&&<p style={{color:'var(--text-muted)',fontSize:'.85rem'}}>Nenhum jogador adicionado.</p>}
       {esc.map((e,i)=>{
         const opcoes=lista.filter(j=>j.id===e.jogador_id||!jaAdicionados.has(j.id));
@@ -636,6 +647,76 @@ function EscalacaoBlock({
   );
 }
 
+// Técnicos do time na partida: o principal e, só se ele foi expulso ou substituído, um ou mais substitutos.
+// As opções são apenas os técnicos do time (confirmados na temporada ou com passagem na data do jogo).
+function TecnicosBloco({ isCasa, partida, regs, opcoes, todos, onChange }: {
+  isCasa: boolean; partida: Partida; regs: TecnicoDaPartida[]; opcoes: Tecnico[]; todos: Tecnico[];
+  onChange: (regs: TecnicoDaPartida[]) => void;
+}) {
+  const nome = (id: string) => todos.find(t => t.id === id)?.nome ?? id;
+  const principal = regs[0];
+  const principalExpulso = !!principal && partida.cartoes.some(c => c.tipo === 'vermelho_tecnico' && (c as { tecnico_id?: string }).tecnico_id === principal.tecnico_id);
+  const [novoId, setNovoId] = useState('');
+  const [novoMotivo, setNovoMotivo] = useState<'expulso' | 'substituido'>('substituido');
+  useEffect(() => { setNovoMotivo(principalExpulso ? 'expulso' : 'substituido'); }, [principalExpulso]);
+
+  const registrados = new Set(regs.map(r => r.tecnico_id));
+  // Opções do select do principal: técnicos do time + o já registrado (mesmo que não seja mais elegível)
+  const opcoesPrincipal = opcoes.filter(t => t.id === principal?.tecnico_id || !registrados.has(t.id));
+  const opcoesNovo = opcoes.filter(t => !registrados.has(t.id));
+  const idsPrincipal = new Set(opcoesPrincipal.map(t => t.id));
+
+  const trocarPrincipal = (id: string) => {
+    if (!id) return onChange(regs.slice(1));
+    onChange([{ tecnico_id: id, motivo: null }, ...regs.slice(1)]);
+  };
+  const adicionar = () => {
+    if (!novoId) return;
+    onChange([...regs, { tecnico_id: novoId, motivo: novoMotivo }]);
+    setNovoId('');
+  };
+
+  return (
+    <div style={{background:'var(--surface2)',borderRadius:6,padding:'.6rem .75rem',marginBottom:'.75rem',borderLeft:'3px solid var(--amarelo)'}}>
+      <div style={{fontSize:'.75rem',color:'var(--text-muted)',textTransform:'uppercase',letterSpacing:'.05em',marginBottom:'.4rem'}}>
+        Técnico{regs.length>1?'s':''}
+      </div>
+      <div style={{display:'flex',gap:'.5rem',alignItems:'center',marginBottom:'.35rem'}}>
+        <select value={principal?.tecnico_id ?? ''} onChange={e=>trocarPrincipal(e.target.value)} style={{...selectSt,flex:1}}>
+          <option value="">— Sem técnico registrado —</option>
+          {principal && !idsPrincipal.has(principal.tecnico_id) && <option value={principal.tecnico_id}>{nome(principal.tecnico_id)}</option>}
+          {opcoesPrincipal.map(t=><option key={t.id} value={t.id}>{t.nome}</option>)}
+        </select>
+        <span style={{fontSize:'.7rem',color:'var(--text-muted)',whiteSpace:'nowrap'}}>Principal</span>
+      </div>
+      {regs.slice(1).map((r,i)=>(
+        <div key={r.tecnico_id} style={{display:'flex',gap:'.5rem',alignItems:'center',marginBottom:'.35rem'}}>
+          <span style={{flex:1,fontSize:'.88rem'}}>{nome(r.tecnico_id)}</span>
+          <select value={r.motivo ?? 'substituido'} onChange={e=>onChange(regs.map((x,k)=>k===i+1?{...x,motivo:e.target.value as 'expulso'|'substituido'}:x))} style={{...selectSt,width:170}}>
+            <option value="expulso">Principal expulso</option>
+            <option value="substituido">Principal substituído</option>
+          </select>
+          <button className="btn btn-danger btn-sm" onClick={()=>onChange(regs.filter((_,k)=>k!==i+1))}>✕</button>
+        </div>
+      ))}
+      {principal && opcoesNovo.length>0 && (
+        <div style={{display:'flex',gap:'.5rem',alignItems:'center',marginTop:'.4rem'}}>
+          <select value={novoId} onChange={e=>setNovoId(e.target.value)} style={{...selectSt,flex:1}}>
+            <option value="">+ Segundo técnico (só se o principal saiu)…</option>
+            {opcoesNovo.map(t=><option key={t.id} value={t.id}>{t.nome}</option>)}
+          </select>
+          <select value={novoMotivo} onChange={e=>setNovoMotivo(e.target.value as 'expulso'|'substituido')} style={{...selectSt,width:170}}>
+            <option value="expulso">Principal expulso</option>
+            <option value="substituido">Principal substituído</option>
+          </select>
+          <button className="btn btn-primary btn-sm" disabled={!novoId} onClick={adicionar}>Adicionar</button>
+        </div>
+      )}
+      {opcoes.length===0 && <p style={{fontSize:'.78rem',color:'var(--text-muted)',marginTop:'.3rem'}}>Nenhum técnico vinculado a este time na temporada. Confirme em Admin → Elenco.</p>}
+    </div>
+  );
+}
+
 // Indicador de 3 "luzes" de disciplina (usa as mesmas regras de Dados/Cartões):
 // 1 amarela = 1/4/7... amarelos · 2 amarela = pendurado (2/5/8...) · 3 vermelha = suspenso.
 function LuzesDisciplina({ jogadorId, timeId, partida, historico }: {
@@ -661,7 +742,7 @@ function LuzesDisciplina({ jogadorId, timeId, partida, historico }: {
 }
 
 function EscalacaoTab({
-  partida, timeCasa, timeVis, jogCasa, jogVis, jogadores, historico, save, flash,
+  partida, timeCasa, timeVis, jogCasa, jogVis, jogadores, historico, tecnicos, tecnicosCasa, tecnicosVis, save, flash,
 }: {
   historico: Partida[];
   partida: Partida;
@@ -670,9 +751,21 @@ function EscalacaoTab({
   jogCasa: Jogador[];
   jogVis: Jogador[];
   jogadores: Jogador[];
+  tecnicos: Tecnico[];
+  tecnicosCasa: Tecnico[];
+  tecnicosVis: Tecnico[];
   save: (updated: Partida) => Promise<void> | void;
   flash: (ok: boolean, t: string) => void;
 }) {
+  // Grava a lista de técnicos do lado; o primeiro é o principal e fica também em tecnico_*_id
+  const salvarTecnicos=(isCasa:boolean,regs:TecnicoDaPartida[])=>{
+    const lista=regs.map((r,i)=>i===0?{...r,motivo:null}:r);
+    const u={...partida};
+    if(isCasa){u.tecnicos_casa=lista;u.tecnico_casa_id=lista[0]?.tecnico_id??null;}
+    else{u.tecnicos_visitante=lista;u.tecnico_visitante_id=lista[0]?.tecnico_id??null;}
+    save(u as Partida);
+  };
+
   const addJog=(isCasa:boolean)=>{
     const lista=isCasa?jogCasa:jogVis;
     const esc=isCasa?partida.escalacao_casa:partida.escalacao_visitante;
@@ -807,6 +900,8 @@ function EscalacaoTab({
         ordenarEscalacao={ordenarEscalacao}
         updJogador={updJogador} upd={upd} rem={rem}
         partida={partida} historico={historico}
+        tecnicosReg={tecnicosRegistrados(partida,true)} tecnicosOpcoes={tecnicosCasa} todosTecnicos={tecnicos}
+        onTecnicos={regs=>salvarTecnicos(true,regs)}
       />
       <EscalacaoBlock
         isCasa={false} esc={partida.escalacao_visitante} time={timeVis} lista={jogVis}
@@ -814,6 +909,8 @@ function EscalacaoTab({
         ordenarEscalacao={ordenarEscalacao}
         updJogador={updJogador} upd={upd} rem={rem}
         partida={partida} historico={historico}
+        tecnicosReg={tecnicosRegistrados(partida,false)} tecnicosOpcoes={tecnicosVis} todosTecnicos={tecnicos}
+        onTecnicos={regs=>salvarTecnicos(false,regs)}
       />
     </div>
   );
@@ -1096,8 +1193,14 @@ export default function AdminPartidaEventos() {
   const nomeJog  = (jid:string) => jogadores.find(j=>j.id===jid)?.nome ?? jid;
   const nomeTec  = (tid:string|undefined) => tid ? (tecnicos.find(t=>t.id===tid)?.nome ?? tid) : '—';
 
-  const tecnicosDaPartida = tecnicos.filter(t =>
-    t.id === partida.tecnico_casa_id || t.id === partida.tecnico_visitante_id
+  const idsRegistrados = new Set([...tecnicosRegistrados(partida,true),...tecnicosRegistrados(partida,false)].map(r=>r.tecnico_id));
+  const tecnicosDaPartida = tecnicos.filter(t => idsRegistrados.has(t.id));
+
+  // Técnicos que podem ser registrados para um time: os confirmados nele na temporada da partida
+  // e quem tem passagem pelo time cobrindo a data do jogo (cobre o técnico demitido no meio do ano).
+  const elegiveis = (timeId:string) => tecnicos.filter(t =>
+    t.time_atual === timeId ||
+    (t.historico ?? []).some(h => h.time_id === timeId && !!partida.data && h.data_inicio <= partida.data && (!h.data_fim || h.data_fim >= partida.data))
   );
 
   const timeCasaNome = timeCasa?.sigla ?? 'Mandante';
@@ -1171,6 +1274,7 @@ export default function AdminPartidaEventos() {
         <EscalacaoTab
           partida={partida} timeCasa={timeCasa} timeVis={timeVis}
           jogCasa={jogCasa} jogVis={jogVis} jogadores={jogadores} historico={historico}
+          tecnicos={tecnicos} tecnicosCasa={elegiveis(partida.time_casa_id)} tecnicosVis={elegiveis(partida.time_visitante_id)}
           save={save} flash={flash}
         />
       )}
