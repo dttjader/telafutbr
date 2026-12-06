@@ -9,7 +9,7 @@ import { EscudoTime } from '@/components/EscudoTime';
 import { Partida, Jogador, Tecnico } from '@/lib/types';
 import { criarScoreLinha, OPTA_VAZIO, StatsMelhorTimeBase } from '@/lib/melhorTime';
 import { ordenarClassificacao } from '@/lib/classificacao';
-import { partidaContabilizada, timesDaTemporada, infoDivisao } from '@/lib/utils';
+import { partidaContabilizada, timesDaTemporada, infoDivisao, tecnicosRegistrados } from '@/lib/utils';
 import { temporadaSelecionada, divisaoSelecionada, getTimeIdsDaTemporada } from '@/lib/temporada';
 
 // Página oculta — não aparece em nenhum menu, acessada via /time/{sigla}
@@ -711,8 +711,7 @@ export default async function TimePerfilPage({ params }: { params: Promise<{ sig
   const tecStats: TecStat[] = tecnicosDoTime.map(t => {
     let j = 0, v = 0, e = 0, d = 0;
     for (const { p, isCasa, meuPlacar, advPlacar } of jogosTime) {
-      const tecnicoDoJogo = isCasa ? p.tecnico_casa_id : p.tecnico_visitante_id;
-      if (tecnicoDoJogo !== t.id) continue;
+      if (!tecnicosRegistrados(p, isCasa).some(r => r.tecnico_id === t.id)) continue;
       j++;
       if (meuPlacar > advPlacar) v++; else if (meuPlacar < advPlacar) d++; else e++;
     }
