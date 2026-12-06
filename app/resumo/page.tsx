@@ -2,7 +2,7 @@ import { getPartidas, getTimes, getJogadores, getTecnicos } from '@/lib/data';
 import { EscudoTime } from '@/components/EscudoTime';
 import { Partida, Jogador, Time } from '@/lib/types';
 import { ordenarClassificacao } from '@/lib/classificacao';
-import { partidaContabilizada } from '@/lib/utils';
+import { partidaContabilizada, tecnicosRegistrados } from '@/lib/utils';
 
 // Página oculta — não aparece em nenhum menu, acessada apenas via /resumo.
 // Serve como painel resumido, alimentado por versões condensadas das outras
@@ -323,8 +323,8 @@ export default async function ResumoPage() {
       r.j++;
       if (gf > gc) r.v++; else if (gf === gc) r.e++;
     };
-    processar(p.tecnico_casa_id, true);
-    processar(p.tecnico_visitante_id, false);
+    for (const r of tecnicosRegistrados(p, true)) processar(r.tecnico_id, true);
+    for (const r of tecnicosRegistrados(p, false)) processar(r.tecnico_id, false);
   }
   const top5Tecnicos = Object.values(tecnicoMap)
     .map(r => ({ ...r, aproveitamento: r.j > 0 ? Math.round((r.v * 3 + r.e) / (r.j * 3) * 100) : 0 }))
