@@ -197,8 +197,10 @@ export default function AdminConfig() {
       {msg && <div className="toast toast-success">{msg}</div>}
       {error && <div className="toast toast-error">{error}</div>}
 
-      <ZonaSection zona="libertadores" cor="var(--libertadores)" emoji="🟢" label={info.zonas.libertadores} />
-      <ZonaSection zona="sulamericana" cor="var(--sulamericana)" emoji="🔵" label={info.zonas.sulamericana} />
+      {/* Chamadas como função (não como <Componente/>): ZonaSection é definida dentro deste componente,
+          então usá-la como tag criaria um componente novo a cada render e remontaria os campos a cada tecla. */}
+      {ZonaSection({ zona: 'libertadores', cor: 'var(--libertadores)', emoji: '🟢', label: info.zonas.libertadores })}
+      {ZonaSection({ zona: 'sulamericana', cor: 'var(--sulamericana)', emoji: '🔵', label: info.zonas.sulamericana })}
 
       <div className="card" style={{ marginBottom: '1.25rem', borderLeft: '4px solid var(--rebaixamento)' }}>
         <h3 style={{ fontSize: '1.3rem', marginBottom: '1rem', color: 'var(--rebaixamento)' }}>🔴 {info.zonas.rebaixamento}</h3>
