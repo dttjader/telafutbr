@@ -31,6 +31,8 @@ export default function AdminPartidas() {
   // Este toggle libera temporariamente a escolha de um técnico inativo (ex: cadastro
   // esquecido de atualizar) sem precisar reativá-lo antes de registrar a partida.
   const [mostrarTecnicosInativos, setMostrarTecnicosInativos] = useState(false);
+  // Os técnicos agora são registrados na aba Escalação da partida; aqui a seção fica recolhida por padrão.
+  const [mostrarTecnicos, setMostrarTecnicos] = useState(false);
 
   const [temporada, setTemporada] = useState<number | null>(null);
   const [divisao, setDivisao] = useState<number | null>(null);
@@ -51,6 +53,15 @@ export default function AdminPartidas() {
 
   const flash=(ok:boolean,t:string)=>{if(ok)setMsg(t);else setError(t);setTimeout(()=>{setMsg('');setError('');},3500);};
   const f=(k:string)=>(e:React.ChangeEvent<HTMLInputElement|HTMLSelectElement>)=>setForm(v=>({...v,[k]:e.target.value}));
+
+  // Ao escolher o mandante, o estádio é preenchido com o do cadastro do time (continua editável).
+  // Time sem estádio cadastrado mantém o que já estava selecionado.
+  const mudarMandante=(id:string)=>setForm(v=>({
+    ...v,
+    time_casa_id:id,
+    time_visitante_id:v.time_visitante_id===id?'':v.time_visitante_id,
+    estadio_id:times.find(t=>t.id===id)?.estadio_id ?? v.estadio_id,
+  }));
 
   // Lista de rodadas (1 a 38) disponíveis para escolher no cadastro/edição de partida.
   // Uma rodada só some da lista quando já tem 10 partidas registradas (com qualquer
@@ -104,14 +115,14 @@ export default function AdminPartidas() {
         stats_jogadores: existente?.stats_jogadores ?? [],
       });
       flash(true, editId?'Partida atualizada!':'Partida cadastrada!');
-      setForm(emptyForm()); setEditId(null); setShowForm(false); setMostrarTecnicosInativos(false); load();
+      setForm(emptyForm()); setEditId(null); setShowForm(false); setMostrarTecnicosInativos(false);setMostrarTecnicos(false); load();
     } catch(e) { flash(false,'Erro: '+String(e)); }
     setLoading(false);
   };
 
   const edit=(p:Partida)=>{
     setForm({rodada:p.rodada.toString(),data:p.data,hora:p.hora,status:p.status,time_casa_id:p.time_casa_id,time_visitante_id:p.time_visitante_id,estadio_id:p.estadio_id,publico:p.publico.toString(),placar_casa:p.placar_casa.toString(),placar_visitante:p.placar_visitante.toString(),acrescimo_primeiro:p.acrescimo_primeiro.toString(),acrescimo_segundo:p.acrescimo_segundo.toString(),arb_principal:p.arbitragem.principal,arb_ass1:p.arbitragem.assistente1,arb_ass2:p.arbitragem.assistente2,arb_quarto:p.arbitragem.quarto,arb_var:p.arbitragem.var,tecnico_casa_id:p.tecnico_casa_id??'',tecnico_visitante_id:p.tecnico_visitante_id??'',link_transfermarkt:p.link_transfermarkt??'',link_cbf:p.link_cbf??'',link_adendo:p.link_adendo??'',link_opta:p.link_opta??''});
-    setEditId(p.id); setShowForm(true); setMostrarTecnicosInativos(false); window.scrollTo({top:0,behavior:'smooth'});
+    setEditId(p.id); setShowForm(true); setMostrarTecnicosInativos(false);setMostrarTecnicos(false); window.scrollTo({top:0,behavior:'smooth'});
   };
 
   const del=async(id:string)=>{
@@ -156,7 +167,7 @@ export default function AdminPartidas() {
           <h1 style={{fontSize:'2.5rem',marginBottom:'.25rem'}}>⚽ Partidas{temporada!==null&&<span style={{fontSize:'1.1rem',color:'var(--amarelo)',marginLeft:'.75rem'}}>Temporada {temporada}{divisao!==null&&` · ${nomeDivisao(divisao)}`}</span>}</h1>
           <p style={{color:'var(--text-muted)'}}>Cadastre partidas e gerencie seus eventos.</p>
         </div>
-        <button className="btn btn-primary" onClick={()=>{setForm(emptyForm());setEditId(null);setShowForm(s=>!s);}}>
+        <button className="btn btn-primary" onClick={()=>{setForm(emptyForm());setEditId(null);setShowForm(s=>!s);setMostrarTecnicosInativos(false);setMostrarTecnicos(false);}}>
           {showForm?'✕ Fechar':'+ Nova Partida'}
         </button>
       </div>
@@ -180,29 +191,28 @@ export default function AdminPartidas() {
               <div className="form-group" style={{width:100,margin:0}}><label>Hora</label><input type="time" value={form.hora} onChange={f('hora')} /></div>
             </div>
 
-            {/* Estádio, Mandante, Visitante — nova ordem */}
-            <div className="grid-3">
-              <div className="form-group"><label>Estádio *</label>
-                <select value={form.estadio_id} onChange={f('estadio_id')}>
-                  <option value="">Selecione...</option>
-                  {estadios.map(e=><option key={e.id} value={e.id}>{e.nome} — {e.cidade}/{e.estado}</option>)}
-                </select>
-              </div>
-              <div className="form-group"><label>Mandante *</label>
-                <select value={form.time_casa_id} onChange={f('time_casa_id')}>
+            {/* Mandante, Visitante e Estádio (preenchido pelo mandante, editável) + Status, Público e Acréscimos na mesma linha compacta */}
+            <div style={{display:'flex',gap:'.6rem',flexWrap:'wrap',marginBottom:'1rem'}}>
+              <div className="form-group" style={{width:210,margin:0}}><label>Mandante *</label>
+                <select value={form.time_casa_id} onChange={e=>mudarMandante(e.target.value)}>
                   <option value="">Selecione...</option>
                   {times.map(t=><option key={t.id} value={t.id}>{t.nome}</option>)}
                 </select>
               </div>
-              <div className="form-group"><label>Visitante *</label>
+              <div className="form-group" style={{width:210,margin:0}}><label>Visitante *</label>
                 <select value={form.time_visitante_id} onChange={f('time_visitante_id')}>
                   <option value="">Selecione...</option>
                   {times.filter(t=>t.id!==form.time_casa_id).map(t=><option key={t.id} value={t.id}>{t.nome}</option>)}
                 </select>
               </div>
+              <div className="form-group" style={{width:300,margin:0}}><label>Estádio *</label>
+                <select value={form.estadio_id} onChange={f('estadio_id')}>
+                  <option value="">Selecione...</option>
+                  {estadios.map(e=><option key={e.id} value={e.id}>{e.nome} — {e.cidade}/{e.estado}</option>)}
+                </select>
+              </div>
             </div>
 
-            {/* Status e Público — campos reduzidos a ~30% do tamanho original */}
             <div style={{display:'flex',gap:'.6rem',flexWrap:'wrap',marginBottom:'1rem'}}>
               <div className="form-group" style={{width:130,margin:0}}><label>Status</label>
                 <select value={form.status} onChange={f('status')}>
@@ -210,6 +220,9 @@ export default function AdminPartidas() {
                 </select>
               </div>
               <div className="form-group" style={{width:100,margin:0}}><label>Público</label><input type="number" min={0} value={form.publico} onChange={f('publico')} /></div>
+              {/* Gols Casa/Visitante ocultos: o placar é atualizado automaticamente pelo registro de gols em "Eventos da Partida" */}
+              <div className="form-group" style={{width:80,margin:0}}><label title="Acréscimo do 1º tempo (min)">Acr. 1ºT</label><input type="number" min={0} value={form.acrescimo_primeiro} onChange={f('acrescimo_primeiro')} /></div>
+              <div className="form-group" style={{width:80,margin:0}}><label title="Acréscimo do 2º tempo (min)">Acr. 2ºT</label><input type="number" min={0} value={form.acrescimo_segundo} onChange={f('acrescimo_segundo')} /></div>
             </div>
 
             {/* Técnicos — por padrão só mostra técnicos ativos; o botão abaixo
@@ -217,24 +230,24 @@ export default function AdminPartidas() {
                 esqueceram de reativá-lo no cadastro antes de registrar a
                 partida), sem exigir passar por /admin/tecnicos antes. */}
             <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:'.4rem',flexWrap:'wrap',gap:'.5rem'}}>
-              <p style={{fontSize:'.8rem',color:'var(--text-muted)',textTransform:'uppercase',letterSpacing:'.08em',fontWeight:700,margin:0}}>
-                Técnicos
-              </p>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={()=>setMostrarTecnicosInativos(v=>!v)}
-              >
-                {mostrarTecnicosInativos ? '✓ Exibindo técnicos inativos' : '👁️ Mostrar técnicos inativos'}
+              <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setMostrarTecnicos(v=>!v)}
+                style={{textTransform:'uppercase',letterSpacing:'.08em',fontWeight:700,fontSize:'.8rem'}}>
+                {mostrarTecnicos?'▾':'▸'} Técnicos
               </button>
+              {mostrarTecnicos&&(
+                <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setMostrarTecnicosInativos(v=>!v)}>
+                  {mostrarTecnicosInativos ? '✓ Exibindo técnicos inativos' : '👁️ Mostrar técnicos inativos'}
+                </button>
+              )}
             </div>
+            {mostrarTecnicos&&(<>
             {mostrarTecnicosInativos && (
               <div style={{fontSize:'.75rem',color:'#f59e0b',background:'rgba(245,158,11,.08)',border:'1px solid rgba(245,158,11,.25)',borderRadius:6,padding:'.5rem .75rem',marginBottom:'.75rem'}}>
                 ℹ️ Você está exibindo técnicos marcados como inativos apenas para poder selecioná-los aqui. Isso <strong>não altera o cadastro dele</strong> — o técnico continua inativo normalmente; só esta partida fica vinculada a ele.
               </div>
             )}
-            <div className="grid-2" style={{marginBottom:'1rem'}}>
-              <div className="form-group" style={{margin:0}}>
+            <div style={{display:'flex',gap:'.6rem',flexWrap:'wrap',marginBottom:'1rem'}}>
+              <div className="form-group" style={{width:260,margin:0}}>
                 <label>Técnico mandante</label>
                 <select value={form.tecnico_casa_id} onChange={f('tecnico_casa_id')}>
                   <option value="">Não informado</option>
@@ -243,7 +256,7 @@ export default function AdminPartidas() {
                   )}
                 </select>
               </div>
-              <div className="form-group" style={{margin:0}}>
+              <div className="form-group" style={{width:260,margin:0}}>
                 <label>Técnico visitante</label>
                 <select value={form.tecnico_visitante_id} onChange={f('tecnico_visitante_id')}>
                   <option value="">Não informado</option>
@@ -253,21 +266,13 @@ export default function AdminPartidas() {
                 </select>
               </div>
             </div>
-
-            <div style={{background:'var(--surface2)',borderRadius:8,padding:'1rem',marginBottom:'1rem'}}>
-              <p style={{fontSize:'.8rem',color:'var(--text-muted)',marginBottom:'.75rem',textTransform:'uppercase',letterSpacing:'.08em',fontWeight:700}}>Acréscimos</p>
-              {/* Gols Casa/Visitante ocultos: o placar agora é atualizado automaticamente pelo registro de gols em "Eventos da Partida" */}
-              <div className="grid-2">
-                <div className="form-group" style={{margin:0}}><label>Acrésc. 1º tempo</label><input type="number" min={0} value={form.acrescimo_primeiro} onChange={f('acrescimo_primeiro')} /></div>
-                <div className="form-group" style={{margin:0}}><label>Acrésc. 2º tempo</label><input type="number" min={0} value={form.acrescimo_segundo} onChange={f('acrescimo_segundo')} /></div>
-              </div>
-            </div>
+            </>)}
 
             <div style={{background:'var(--surface2)',borderRadius:8,padding:'1rem',marginBottom:'1rem'}}>
               <p style={{fontSize:'.8rem',color:'var(--text-muted)',marginBottom:'.75rem',textTransform:'uppercase',letterSpacing:'.08em',fontWeight:700}}>Arbitragem</p>
-              <div className="grid-2">
+              <div style={{display:'flex',gap:'.6rem',flexWrap:'wrap'}}>
                 {[['arb_principal','Árbitro principal'],['arb_ass1','Assistente 1'],['arb_ass2','Assistente 2'],['arb_quarto','4º árbitro'],['arb_var','VAR']].map(([key,label])=>(
-                  <div key={key} className="form-group" style={{margin:0}}><label>{label}</label><input value={(form as Record<string,string>)[key]} onChange={f(key)} /></div>
+                  <div key={key} className="form-group" style={{width:230,margin:0}}><label>{label}</label><input value={(form as Record<string,string>)[key]} onChange={f(key)} /></div>
                 ))}
               </div>
             </div>
@@ -291,7 +296,7 @@ export default function AdminPartidas() {
 
             <div style={{display:'flex',gap:'.75rem'}}>
               <button type="submit" className="btn btn-primary" disabled={loading}>{loading?'Salvando...':(editId?'Salvar alterações':'Cadastrar partida')}</button>
-              <button type="button" className="btn btn-ghost" onClick={()=>{setForm(emptyForm());setEditId(null);setShowForm(false);setMostrarTecnicosInativos(false);}}>Cancelar</button>
+              <button type="button" className="btn btn-ghost" onClick={()=>{setForm(emptyForm());setEditId(null);setShowForm(false);setMostrarTecnicosInativos(false);setMostrarTecnicos(false);}}>Cancelar</button>
             </div>
           </form>
         </div>
