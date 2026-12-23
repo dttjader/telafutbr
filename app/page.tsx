@@ -7,7 +7,7 @@ import {
   fmtInt, fmtDec, fmtPct, TAMANHO_TOP, type RankingItem,
 } from '@/lib/rankings';
 import { ordenarClassificacao } from '@/lib/classificacao';
-import { partidaContabilizada, tecnicosRegistrados } from '@/lib/utils';
+import { partidaContabilizada, tecnicosRegistrados, partidaDeClassificacao } from '@/lib/utils';
 
 // Página principal do site — mostra o painel Resumo, alimentado por versões
 // condensadas das outras telas do site. Novas seções devem ser adicionadas
@@ -319,7 +319,8 @@ export default async function Home() {
   }> = {};
   times.forEach(t => { baseMap[t.id] = { time_id: t.id, pontos: 0, jogos: 0, vitorias: 0, empates: 0, derrotas: 0, gols_pro: 0, gols_contra: 0 }; });
 
-  for (const p of encerradas) {
+  const jogosTabela = encerradas.filter(partidaDeClassificacao); // Acesso (rodadas 39/40) não pontua
+  for (const p of jogosTabela) {
     const c = baseMap[p.time_casa_id]; const v = baseMap[p.time_visitante_id];
     if (!c || !v) continue;
     c.jogos++; v.jogos++; c.gols_pro += p.placar_casa; c.gols_contra += p.placar_visitante;
@@ -348,7 +349,7 @@ export default async function Home() {
     visitanteMap[t.id] = { pontos: 0, vitorias: 0, golsPro: 0, golsContra: 0, jogos: [] };
   });
 
-  for (const p of encerradas) {
+  for (const p of jogosTabela) {
     const mc = mandanteMap[p.time_casa_id];
     if (mc) {
       mc.golsPro += p.placar_casa; mc.golsContra += p.placar_visitante; mc.jogos.push(p);
@@ -611,7 +612,7 @@ export default async function Home() {
     .sort((a, b) => b.data.localeCompare(a.data))
     .slice(0, 20);
 
-  const tabela = ordenarClassificacao(Object.values(baseMap).filter(t => t.jogos > 0), encerradas)
+  const tabela = ordenarClassificacao(Object.values(baseMap).filter(t => t.jogos > 0), jogosTabela)
     .map((t, i) => {
       const mc = mandanteMap[t.time_id];
       const mv = visitanteMap[t.time_id];
