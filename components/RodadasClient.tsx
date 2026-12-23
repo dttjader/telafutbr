@@ -1,6 +1,7 @@
 'use client';
 import { useState, useMemo } from 'react';
 import { Partida, Time, Estadio } from '@/lib/types';
+import { ehRodadaAcesso, rotuloRodada } from '@/lib/utils';
 import { CardPartida } from './CardPartida';
 import { EscudoTime } from './EscudoTime';
 
@@ -22,8 +23,11 @@ export function RodadasClient({ partidas, times, estadios }: Props) {
     const rodsAsc = [...rodadas].sort((a, b) => a - b);
     return rodsAsc.reduce((atual, rod) => {
       // Só conta partidas realmente encerradas para considerar a rodada completa
-      const count = sorted.filter(p => p.rodada === rod && p.status === 'encerrada').length;
-      if (count < PARTIDAS_POR_RODADA) return rod;
+      const doRodada = sorted.filter(p => p.rodada === rod);
+      const count = doRodada.filter(p => p.status === 'encerrada').length;
+      // Rodadas de Acesso não têm tamanho fixo: ficam completas quando todas as partidas cadastradas terminam
+      const limite = ehRodadaAcesso(rod, doRodada[0]?.divisao) ? doRodada.length : PARTIDAS_POR_RODADA;
+      if (count < limite) return rod;
       return atual;
     }, rodsAsc[rodsAsc.length - 1]);
   }, [rodadas, sorted]);
@@ -31,8 +35,9 @@ export function RodadasClient({ partidas, times, estadios }: Props) {
   const initialOpen = useMemo(() => {
     const init: Record<number, boolean> = {};
     for (const rod of rodadas) {
-      const count = sorted.filter(p => p.rodada === rod && p.status === 'encerrada').length;
-      const completa = count >= PARTIDAS_POR_RODADA;
+      const doRodada = sorted.filter(p => p.rodada === rod);
+      const count = doRodada.filter(p => p.status === 'encerrada').length;
+      const completa = count >= (ehRodadaAcesso(rod, doRodada[0]?.divisao) ? doRodada.length : PARTIDAS_POR_RODADA);
       init[rod] = !completa || rod === rodadaAtual;
     }
     return init;
@@ -148,7 +153,7 @@ export function RodadasClient({ partidas, times, estadios }: Props) {
           const ps = sorted.filter(p => p.rodada === rod);
           // Rodada completa = 10 partidas de fato ENCERRADAS
           const countEncerradas = ps.filter(p => p.status === 'encerrada').length;
-          const completa = countEncerradas >= PARTIDAS_POR_RODADA;
+          const completa = countEncerradas >= (ehRodadaAcesso(rod, ps[0]?.divisao) ? ps.length : PARTIDAS_POR_RODADA);
           const isOpen = open[rod] ?? true;
           const encerradas = countEncerradas;
           const emAndamento = ps.filter(p => p.status === 'ao_vivo').length;
@@ -168,7 +173,7 @@ export function RodadasClient({ partidas, times, estadios }: Props) {
                 }}
               >
                 <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: '1.6rem', color: 'var(--text)', lineHeight: 1 }}>
-                  {rod}ª Rodada
+                  {rotuloRodada(rod, ps[0]?.divisao)}
                 </span>
                 <span style={{ fontSize: '.75rem', color: 'var(--text-muted)', flex: 1 }}>
                   {ps.length} partida(s) · {encerradas} encerrada(s)
