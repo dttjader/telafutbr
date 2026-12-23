@@ -1,6 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { EditorProvider } from '@/components/EditorProvider';
+import { BarraEditor } from '@/components/BarraEditor';
 
 // Segundo nível do menu do Admin (mesmo formato do menu da tela Dados)
 const adminLinks = [
@@ -22,6 +24,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     (!!alt && (pathname === alt || pathname.startsWith(alt + '/')));
 
   return (
+    <EditorProvider>
     <div>
       {/* Sub-nav */}
       <div className="no-print" style={{
@@ -82,7 +85,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       </div>
 
+      <BarraEditor />
+
       {children}
     </div>
+    </EditorProvider>
   );
 }
