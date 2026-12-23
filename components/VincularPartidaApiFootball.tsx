@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Partida, Time } from '@/lib/types';
 import { ApiFootballBadge } from './ApiFootballBadge';
+import { fetchEditor } from '@/lib/authClient';
 
 interface Candidato {
   fixture_id: number;
@@ -31,7 +32,7 @@ export function VincularPartidaApiFootball({ partida, timeCasa, timeVisitante, o
   const buscar = async () => {
     setErro(''); setLoading(true); setCandidatos(null);
     try {
-      const r = await fetch('/api/sync/partida', {
+      const r = await fetchEditor('/api/sync/partida', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -51,7 +52,7 @@ export function VincularPartidaApiFootball({ partida, timeCasa, timeVisitante, o
   const vincular = async (fixtureId: number) => {
     setLoading(true); setErro('');
     try {
-      const r = await fetch('/api/sync/partida', {
+      const r = await fetchEditor('/api/sync/partida', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ acao: 'vincular', partidaId: partida.id, fixtureId }),
@@ -68,7 +69,7 @@ export function VincularPartidaApiFootball({ partida, timeCasa, timeVisitante, o
     if (!confirm('Remover o vínculo desta partida com a API-Football?')) return;
     setLoading(true); setErro('');
     try {
-      await fetch('/api/sync/partida', {
+      await fetchEditor('/api/sync/partida', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ acao: 'desvincular', partidaId: partida.id }),
