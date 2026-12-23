@@ -4,7 +4,7 @@ import { TabelaClient } from './TabelaClient';
 import { timesDaTemporada } from '@/lib/utils';
 import { ordenarClassificacao } from '@/lib/classificacao';
 import { temporadaSelecionada, divisaoSelecionada, getTimeIdsDaTemporada } from '@/lib/temporada';
-import { partidaContabilizada } from '@/lib/utils';
+import { partidaContabilizada, partidaDeClassificacao } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +17,7 @@ export default async function TabelaPage() {
   const divisao = await divisaoSelecionada(ano);
   const participantes = await getTimeIdsDaTemporada(ano, divisao);
 
-  const encerradas = todasPartidas.filter(p => partidaContabilizada(p))
+  const encerradas = todasPartidas.filter(p => partidaContabilizada(p) && partidaDeClassificacao(p))
     .sort((a, b) => a.rodada - b.rodada || a.data.localeCompare(b.data));
 
   // Calcular tabela ao vivo
