@@ -1,13 +1,11 @@
 // Client-safe Supabase calls — importável em Client Components ('use client')
-import { createClient } from '@supabase/supabase-js';
+import { getBrowserClient } from './authClient';
 import { Estadio, Time, Jogador, Partida, Temporada, TemporadaTime, Tecnico, TemporadaJogador, TemporadaTecnico } from './types';
 import { COOKIE_TEMPORADA, COOKIE_DIVISAO, ANO_PADRAO } from './utils';
 
+// Cliente único do navegador: leva o login do editor, que as regras do banco (RLS) exigem para gravar.
 function getClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  return getBrowserClient();
 }
 
 // ── Estádios ──────────────────────────────────────────────
