@@ -9,7 +9,7 @@ import { EscudoTime } from '@/components/EscudoTime';
 import { Partida, Jogador, Tecnico } from '@/lib/types';
 import { criarScoreLinha, OPTA_VAZIO, StatsMelhorTimeBase } from '@/lib/melhorTime';
 import { ordenarClassificacao } from '@/lib/classificacao';
-import { partidaContabilizada, timesDaTemporada, infoDivisao, tecnicosRegistrados } from '@/lib/utils';
+import { partidaContabilizada, timesDaTemporada, infoDivisao, tecnicosRegistrados, partidaDeClassificacao } from '@/lib/utils';
 import { temporadaSelecionada, divisaoSelecionada, getTimeIdsDaTemporada } from '@/lib/temporada';
 
 // Página oculta — não aparece em nenhum menu, acessada via /time/{sigla}
@@ -507,7 +507,8 @@ export default async function TimePerfilPage({ params }: { params: Promise<{ sig
   }
   const baseMap: Record<string, LinhaTabela> = {};
   times.forEach(t => { baseMap[t.id] = { time_id: t.id, pontos: 0, jogos: 0, vitorias: 0, empates: 0, derrotas: 0, gols_pro: 0, gols_contra: 0 }; });
-  for (const p of encerradas) {
+  const jogosTabela = encerradas.filter(partidaDeClassificacao); // Acesso (rodadas 39/40) não pontua
+  for (const p of jogosTabela) {
     const c = baseMap[p.time_casa_id]; const v = baseMap[p.time_visitante_id];
     if (!c || !v) continue;
     c.jogos++; v.jogos++; c.gols_pro += p.placar_casa; c.gols_contra += p.placar_visitante;
@@ -516,7 +517,7 @@ export default async function TimePerfilPage({ params }: { params: Promise<{ sig
     else if (p.placar_casa < p.placar_visitante) { v.vitorias++; v.pontos += 3; c.derrotas++; }
     else { c.empates++; c.pontos++; v.empates++; v.pontos++; }
   }
-  const tabelaGeral = ordenarClassificacao(Object.values(baseMap).filter(t => t.jogos > 0), encerradas)
+  const tabelaGeral = ordenarClassificacao(Object.values(baseMap).filter(t => t.jogos > 0), jogosTabela)
     .map((t, i) => ({ ...t, posicao: i + 1, saldo: t.gols_pro - t.gols_contra }));
   const linhaTime = tabelaGeral.find(t => t.time_id === time.id) ?? null;
   const zona = linhaTime ? zonaClassificacao(linhaTime.posicao, time.id, config, totalTimes) : 'neutro';
