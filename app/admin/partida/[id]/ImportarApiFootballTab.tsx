@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Partida, Gol, Cartao, Substituicao, EscalacaoJogador } from '@/lib/types';
 import { ApiFootballBadge } from '@/components/ApiFootballBadge';
+import { fetchEditor } from '@/lib/authClient';
 
 interface Preview {
   gols: Gol[];
@@ -26,7 +27,7 @@ export function ImportarApiFootballTab({ partida, onImportado }: Props) {
   const preVisualizar = async () => {
     setErro(''); setMsg(''); setLoading(true); setPreview(null);
     try {
-      const r = await fetch('/api/sync/partida', {
+      const r = await fetchEditor('/api/sync/partida', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ acao: 'pre-importar', partidaId: partida.id }),
@@ -43,7 +44,7 @@ export function ImportarApiFootballTab({ partida, onImportado }: Props) {
     if (!confirm('Isso vai SOBRESCREVER gols, cartões, substituições e escalação atuais desta partida com os dados importados. Continuar?')) return;
     setLoading(true); setErro('');
     try {
-      const r = await fetch('/api/sync/partida', {
+      const r = await fetchEditor('/api/sync/partida', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ acao: 'confirmar-importar', partidaId: partida.id, preview }),
