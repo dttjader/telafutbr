@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { clientGetTimes } from '@/lib/client';
 import { Time } from '@/lib/types';
+import { fetchEditor } from '@/lib/authClient';
 import { GestaoTemporadas } from '@/components/GestaoTemporadas';
 import { clientGetPartidas, clientGetTemporadaTimes, clientTemporadaSelecionada, clientDivisaoSelecionada } from '@/lib/client';
 import { timesDaTemporada, infoDivisao } from '@/lib/utils';
@@ -52,13 +53,13 @@ export default function AdminConfig() {
   const save = async (cfg: Config) => {
     setLoading(true);
     try {
-      const r = await fetch('/api/config', {
+      const r = await fetchEditor('/api/config', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(cfg),
       });
       if (r.ok) { flash(true, 'Configurações salvas!'); setConfig(cfg); }
-      else flash(false, 'Erro ao salvar.');
+      else flash(false, (await r.json().catch(() => null))?.error ?? 'Erro ao salvar.');
     } catch (e) { flash(false, 'Erro: ' + String(e)); }
     setLoading(false);
   };
