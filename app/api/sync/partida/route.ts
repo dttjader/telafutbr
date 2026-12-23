@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { comEditor } from '@/lib/authServer';
 import {
   buscarFixturesH2H,
   vincularPartida,
@@ -8,7 +9,9 @@ import {
 } from '@/lib/apiFootballPartida';
 import { getPartida } from '@/lib/data';
 
-export async function POST(req: NextRequest) {
+export function POST(req: NextRequest) { return comEditor(req, () => POSTEditor(req)); }
+
+async function POSTEditor(req: NextRequest) {
   try {
     const body = await req.json();
     const { acao } = body;
