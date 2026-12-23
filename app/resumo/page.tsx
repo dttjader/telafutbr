@@ -17,33 +17,53 @@ interface DiaResumo {
   jogos: Partida[];
 }
 
-// Gera os 7 dias da linha do tempo: 3 no passado, hoje, 3 no futuro
+// Linha do tempo de até 7 dias: 3 no passado, hoje, 3 no futuro, sem deixar o calendário vazio:
+//  • D-2 e D-1 sem jogos → some o D-1 e o D-2 vira a última data que teve jogo
+//    (antes da primeira rodada, vira o dia 01 do mês atual);
+//  • D+1 e D+2 sem jogos → some o D+1 e o D+2 vira a próxima data com jogos.
 function gerarDias(partidas: Partida[]): DiaResumo[] {
   const hoje = new Date();
   hoje.setHours(0, 0, 0, 0);
 
-  const dias: DiaResumo[] = [];
-  for (let offset = -3; offset <= 3; offset++) {
-    const d = new Date(hoje);
-    d.setDate(d.getDate() + offset);
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    const dataISO = `${y}-${m}-${day}`;
+  const iso = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const montar = (d: Date, isHoje = false): DiaResumo => ({
+    data: iso(d),
+    label: `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`,
+    diaSemana: d.toLocaleDateString('pt-BR', { weekday: 'short' }),
+    isHoje,
+    jogos: partidas.filter(p => p.data === iso(d)).sort((a, b) => a.hora.localeCompare(b.hora)),
+  });
+  const deste = (offset: number) => { const d = new Date(hoje); d.setDate(d.getDate() + offset); return montar(d, offset === 0); };
+  const doISO = (dataISO: string) => { const [y, m, dd] = dataISO.split('-').map(Number); return montar(new Date(y, m - 1, dd)); };
 
-    const jogos = partidas
-      .filter(p => p.data === dataISO)
-      .sort((a, b) => a.hora.localeCompare(b.hora));
+  const base = new Map<number, DiaResumo>();
+  for (let offset = -3; offset <= 3; offset++) base.set(offset, deste(offset));
 
-    dias.push({
-      data: dataISO,
-      label: `${day}/${m}`,
-      diaSemana: d.toLocaleDateString('pt-BR', { weekday: 'short' }),
-      isHoje: offset === 0,
-      jogos,
-    });
+  const hojeISO = iso(hoje);
+  const datasComJogo = [...new Set(partidas.filter(p => p.data).map(p => p.data))].sort();
+  const exibidas = () => new Set([...base.values()].map(d => d.data));
+
+  // Passado
+  if (base.get(-2)!.jogos.length === 0 && base.get(-1)!.jogos.length === 0) {
+    base.delete(-1);
+    base.delete(-2);
+    const ultima = [...datasComJogo].reverse().find(dt => dt < hojeISO && !exibidas().has(dt));
+    const substituta = ultima
+      ? doISO(ultima)
+      : (() => { const primeiro = new Date(hoje.getFullYear(), hoje.getMonth(), 1); return iso(primeiro) < hojeISO && !exibidas().has(iso(primeiro)) ? montar(primeiro) : null; })();
+    if (substituta) base.set(-2, substituta);
   }
-  return dias;
+
+  // Futuro
+  if (base.get(1)!.jogos.length === 0 && base.get(2)!.jogos.length === 0) {
+    base.delete(1);
+    base.delete(2);
+    const proxima = datasComJogo.find(dt => dt > hojeISO && !exibidas().has(dt));
+    if (proxima) base.set(2, doISO(proxima));
+  }
+
+  return [...base.values()].sort((a, b) => a.data.localeCompare(b.data));
 }
 
 const formaColor: Record<string, string> = { V: 'var(--libertadores)', E: '#f59e0b', D: 'var(--rebaixamento)' };
@@ -378,12 +398,12 @@ export default async function ResumoPage() {
       </div>
 
       <div className="container">
-        {/* 📅 Linha do tempo — 7 dias */}
+        {/* 📅 Linha do tempo — até 7 dias (ver gerarDias) */}
         <section style={{ marginBottom: '2.5rem' }}>
           <h2 style={{ fontSize: '1.4rem', marginBottom: '1rem', paddingBottom: '.5rem', borderBottom: '1px solid var(--border)' }}>
             📅 Próximos Jogos
           </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '.6rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${dias.length}, 1fr)`, gap: '.6rem' }}>
             {dias.map(dia => (
               <div key={dia.data} style={{
                 background: dia.isHoje ? 'rgba(0,168,79,.08)' : 'var(--surface)',
