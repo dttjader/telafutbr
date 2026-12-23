@@ -2,7 +2,7 @@ import { getPartidas, getTimes, getJogadores, getTecnicos } from '@/lib/data';
 import { EscudoTime } from '@/components/EscudoTime';
 import { Partida, Jogador, Time } from '@/lib/types';
 import { ordenarClassificacao } from '@/lib/classificacao';
-import { partidaContabilizada, tecnicosRegistrados } from '@/lib/utils';
+import { partidaContabilizada, tecnicosRegistrados, partidaDeClassificacao } from '@/lib/utils';
 
 // Página oculta — não aparece em nenhum menu, acessada apenas via /resumo.
 // Serve como painel resumido, alimentado por versões condensadas das outras
@@ -178,7 +178,8 @@ export default async function ResumoPage() {
   }> = {};
   times.forEach(t => { baseMap[t.id] = { time_id: t.id, pontos: 0, jogos: 0, vitorias: 0, empates: 0, derrotas: 0, gols_pro: 0, gols_contra: 0 }; });
 
-  for (const p of encerradas) {
+  const jogosTabela = encerradas.filter(partidaDeClassificacao); // Acesso (rodadas 39/40) não pontua
+  for (const p of jogosTabela) {
     const c = baseMap[p.time_casa_id]; const v = baseMap[p.time_visitante_id];
     if (!c || !v) continue;
     c.jogos++; v.jogos++; c.gols_pro += p.placar_casa; c.gols_contra += p.placar_visitante;
@@ -207,7 +208,7 @@ export default async function ResumoPage() {
     visitanteMap[t.id] = { pontos: 0, vitorias: 0, golsPro: 0, golsContra: 0, jogos: [] };
   });
 
-  for (const p of encerradas) {
+  for (const p of jogosTabela) {
     const mc = mandanteMap[p.time_casa_id];
     if (mc) {
       mc.golsPro += p.placar_casa; mc.golsContra += p.placar_visitante; mc.jogos.push(p);
@@ -332,7 +333,7 @@ export default async function ResumoPage() {
     .sort((a, b) => b.aproveitamento - a.aproveitamento || b.v - a.v)
     .slice(0, 5);
 
-  const tabela = ordenarClassificacao(Object.values(baseMap).filter(t => t.jogos > 0), encerradas)
+  const tabela = ordenarClassificacao(Object.values(baseMap).filter(t => t.jogos > 0), jogosTabela)
     .map((t, i) => {
       const mc = mandanteMap[t.time_id];
       const mv = visitanteMap[t.time_id];
