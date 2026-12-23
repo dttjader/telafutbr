@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
+import { fetchEditor } from '@/lib/authClient';
 
 interface Orcamento { usadas: number; restantes: number; limite: number; }
 
@@ -53,7 +54,7 @@ export default function AdminSync() {
   useEffect(() => { carregarOrcamento(); }, []);
 
   const chamar = async (body: Record<string, unknown>) => {
-    const r = await fetch('/api/sync/times-jogadores', {
+    const r = await fetchEditor('/api/sync/times-jogadores', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
