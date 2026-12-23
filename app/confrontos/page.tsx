@@ -119,8 +119,8 @@ export default async function ConfrontosPage() {
   const awayShadeBg = ['rgba(59,130,246,.35)', 'rgba(59,130,246,.25)', 'rgba(59,130,246,.16)', 'rgba(59,130,246,.09)', 'rgba(59,130,246,.04)'];
   const resColor: Record<string, string> = { V: 'var(--libertadores)', E: '#f59e0b', D: 'var(--rebaixamento)' };
 
-  const th: React.CSSProperties = { border: '1px solid #2a2a2a', textAlign: 'center', padding: '3px 2px', fontSize: 13, background: 'var(--surface2)', color: 'var(--text-muted)', whiteSpace: 'nowrap', fontFamily: "'Bebas Neue',sans-serif", letterSpacing: '.05em' };
-  const td: React.CSSProperties = { border: '1px solid #222', textAlign: 'center', padding: '3px 1px', fontSize: 14, lineHeight: 1.4 };
+  const th: React.CSSProperties = { border: '1px solid #2a2a2a', textAlign: 'center', padding: '6px 2px', fontSize: 14, background: 'var(--surface2)', color: 'var(--text-muted)', whiteSpace: 'nowrap', fontFamily: "'Bebas Neue',sans-serif", letterSpacing: '.05em' };
+  const td: React.CSSProperties = { border: '1px solid #222', textAlign: 'center', padding: '9px 1px', fontSize: 15, lineHeight: 1.4 };
 
   return (
     <div style={{ paddingBottom: '4rem' }}>
@@ -143,12 +143,12 @@ export default async function ConfrontosPage() {
         </div>
 
         {/* Legend */}
-        <div style={{ display: 'flex', gap: 16, marginBottom: 10, fontSize: '.78rem', color: 'var(--text-muted)', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '1.75rem', marginBottom: '1rem', fontSize: '.98rem', color: 'var(--text-muted)', flexWrap: 'wrap', alignItems: 'center' }}>
           <span><span style={{ color: '#1a5fa8', fontWeight: 700 }}>2×0</span> Vitória mandante</span>
           <span><span style={{ color: '#a81a1a', fontWeight: 700 }}>0×2</span> Vitória visitante</span>
           <span><span style={{ color: 'var(--text-muted)' }}>1×1</span> Empate</span>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <span style={{ width: 12, height: 12, background: 'rgba(255,223,0,.18)', border: '1px solid rgba(255,223,0,.4)', borderRadius: 2, display: 'inline-block' }} />
+          <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ width: 16, height: 16, background: 'rgba(255,223,0,.18)', border: '1px solid rgba(255,223,0,.4)', borderRadius: 2, display: 'inline-block' }} />
             Últimos 5 jogos de cada time
           </span>
           <span style={{ marginLeft: 'auto' }}>Mandante (linha) × Visitante (coluna)</span>
@@ -156,7 +156,7 @@ export default async function ConfrontosPage() {
 
         {/* Cross table */}
         <div style={{ overflowX: 'auto', borderRadius: 8, border: '1px solid var(--border)', marginBottom: '2rem' }}>
-          <table style={{ borderCollapse: 'collapse', tableLayout: 'fixed', minWidth: 980 }}>
+          <table style={{ borderCollapse: 'collapse', tableLayout: 'fixed', width: '100%', minWidth: 980 }}>
             <colgroup>
               <col style={{ width: 44 }} />
               {times.map(t => <col key={t.id} style={{ width: 38 }} />)}
@@ -169,10 +169,14 @@ export default async function ConfrontosPage() {
               <tr>
                 <th style={{ ...th, fontSize: 9 }}>↓Casa/Vis→</th>
                 {times.map(t => (
-                  <th key={t.id} style={{ ...th, writingMode: 'vertical-rl', transform: 'rotate(180deg)', height: 60, verticalAlign: 'bottom', padding: '4px 1px', fontSize: 12 }}>{t.id}</th>
+                  <th key={t.id} style={{ ...th, height: 64, verticalAlign: 'bottom', padding: '6px 1px', fontSize: 13 }}>
+                    <span style={{ display: 'inline-block', writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>{t.id}</span>
+                  </th>
                 ))}
                 {['P', 'V-E-D', 'GM-GS', 'Pts'].map(h => (
-                  <th key={h} style={{ ...th, background: '#1a2a1a', color: 'var(--verde)', writingMode: 'vertical-rl', transform: 'rotate(180deg)', height: 60, verticalAlign: 'bottom', padding: '4px 1px' }}>{h}</th>
+                  <th key={h} style={{ ...th, background: '#1a2a1a', color: 'var(--verde)', height: 64, verticalAlign: 'bottom', padding: '6px 1px' }}>
+                    <span style={{ display: 'inline-block', writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>{h}</span>
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -200,11 +204,11 @@ export default async function ConfrontosPage() {
                           padding: 0,
                         }}>
                           {partidaId ? (
-                            <a href={`/partida/${partidaId}`} style={{ display: 'block', padding: '3px 1px', color: 'inherit', textDecoration: 'none' }}
+                            <a href={`/partida/${partidaId}`} style={{ display: 'block', padding: '9px 1px', color: 'inherit', textDecoration: 'none' }}
                               title={`${times[i].sigla} ${p.gc}×${p.gv} ${colTime.sigla}`}>
                               {p.gc}×{p.gv}
                             </a>
-                          ) : `${p.gc}×${p.gv}`}
+                          ) : <span style={{ display: 'block', padding: '9px 1px' }}>{p.gc}×{p.gv}</span>}
                         </td>
                       );
                     })}
