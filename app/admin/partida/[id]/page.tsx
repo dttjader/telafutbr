@@ -4,7 +4,7 @@ import { useParams } from 'next/navigation';
 import { Partida, Time, Jogador, Tecnico, TecnicoDaPartida, Gol, Cartao, Substituicao, EscalacaoJogador, StatsJogador } from '@/lib/types';
 import { clientGetPartida, clientGetPartidas, clientGetTimes, clientGetJogadores, clientUpsertPartida, clientGetTecnicos, uid } from '@/lib/client';
 import { situacaoDisciplinar, contagemEscalacao } from '@/lib/disciplina';
-import { tecnicosRegistrados } from '@/lib/utils';
+import { tecnicosRegistrados, rotuloRodada } from '@/lib/utils';
 import { ImportarApiFootballTab } from './ImportarApiFootballTab';
 import { ImportarStatsImagem } from '@/components/ImportarStatsImagem';
 
@@ -1227,7 +1227,7 @@ export default function AdminPartidaEventos() {
           <span>{timeCasa?.nome}</span>
           <span style={{color:'var(--verde)'}}>{partida.placar_casa} × {partida.placar_visitante}</span>
           <span>{timeVis?.nome}</span>
-          <span className="badge badge-cinza" style={{fontSize:'.8rem',fontFamily:'sans-serif'}}>{partida.rodada}ª Rodada</span>
+          <span className="badge badge-cinza" style={{fontSize:'.8rem',fontFamily:'sans-serif'}}>{rotuloRodada(partida.rodada, partida.divisao)}</span>
         </div>
         {(partida.link_transfermarkt || partida.link_cbf || partida.link_adendo || partida.link_opta) && (
           <div style={{display:'flex',gap:'.5rem',flexWrap:'wrap',marginTop:'.75rem'}}>
