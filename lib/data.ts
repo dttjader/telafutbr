@@ -2,7 +2,7 @@ import { supabase } from './supabase';
 import { Estadio, Time, Jogador, Partida, Tecnico, TemporadaJogador, TemporadaTecnico } from './types';
 import { temporadaSelecionada, divisaoSelecionada } from './temporada';
 import { ordenarClassificacao } from './classificacao';
-import { partidaContabilizada, tecnicosRegistrados } from './utils';
+import { partidaContabilizada, tecnicosRegistrados, partidaDeClassificacao } from './utils';
 
 // IDs reservados que não são times reais
 const PSEUDO_TIME_IDS = new Set(['outros']);
@@ -141,7 +141,8 @@ export async function calcularTabela() {
     map[t.id] = { time_id: t.id, pontos: 0, jogos: 0, vitorias: 0, empates: 0, derrotas: 0, gols_pro: 0, gols_contra: 0 };
   });
 
-  for (const p of encerradas) {
+  const jogosTabela = encerradas.filter(partidaDeClassificacao); // Acesso (rodadas 39/40) não pontua
+  for (const p of jogosTabela) {
     const c = map[p.time_casa_id];
     const v = map[p.time_visitante_id];
     if (!c || !v) continue;
@@ -153,7 +154,7 @@ export async function calcularTabela() {
     else { c.empates++; c.pontos++; v.empates++; v.pontos++; }
   }
 
-  return ordenarClassificacao(Object.values(map).filter(t => t.jogos > 0), encerradas)
+  return ordenarClassificacao(Object.values(map).filter(t => t.jogos > 0), jogosTabela)
     .map((t, i) => ({ ...t, posicao: i + 1, saldo: t.gols_pro - t.gols_contra }));
 }
 

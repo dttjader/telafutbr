@@ -6,6 +6,32 @@ export function partidaContabilizada(p: { status: string }): boolean {
   return p.status === 'encerrada' || p.status === 'ao_vivo';
 }
 
+// ── Rodadas ───────────────────────────────────────────────
+// Campeonato: rodadas 1 a 38 (as de 20 a 38 espelham as de 1 a 19, com o mando invertido).
+// Série B: além disso, duas rodadas de "Acesso" (playoff ida e volta) depois da 38.
+export const RODADAS_CAMPEONATO = 38;
+export const RODADAS_POR_TURNO = 19;
+export const RODADA_ACESSO_IDA = 39;
+export const RODADA_ACESSO_VOLTA = 40;
+export const DIVISAO_ACESSO = 2;
+
+export function ehRodadaAcesso(rodada: number, divisao?: number | null): boolean {
+  return divisao === DIVISAO_ACESSO && rodada > RODADAS_CAMPEONATO;
+}
+
+// Só as rodadas do campeonato (1 a 38) valem para a tabela de classificação;
+// os jogos de Acesso não pontuam.
+export function partidaDeClassificacao(p: { rodada: number }): boolean {
+  return p.rodada <= RODADAS_CAMPEONATO;
+}
+
+export function rotuloRodada(rodada: number, divisao?: number | null): string {
+  if (ehRodadaAcesso(rodada, divisao)) {
+    return rodada === RODADA_ACESSO_IDA ? 'Acesso · Ida' : rodada === RODADA_ACESSO_VOLTA ? 'Acesso · Volta' : `Acesso · ${rodada}`;
+  }
+  return `${rodada}ª Rodada`;
+}
+
 // Técnicos registrados de um lado da partida (principal primeiro). Partidas sem a lista
 // preenchida usam o campo antigo tecnico_*_id, então os dados atuais seguem valendo.
 export function tecnicosRegistrados(
