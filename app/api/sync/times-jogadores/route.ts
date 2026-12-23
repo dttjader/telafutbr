@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { comEditor } from '@/lib/authServer';
 import { sincronizarTimes, sincronizarJogadores, descobrirLigasBrasil } from '@/lib/apiFootballSync';
 import { getOrcamentoRestante } from '@/lib/apiFootball';
 
@@ -10,7 +11,9 @@ export async function GET() {
   }
 }
 
-export async function POST(req: NextRequest) {
+export function POST(req: NextRequest) { return comEditor(req, () => POSTEditor(req)); }
+
+async function POSTEditor(req: NextRequest) {
   try {
     const body = await req.json();
     const { etapa } = body;
