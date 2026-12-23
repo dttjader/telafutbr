@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { nomeDivisao } from '@/lib/utils';
+import { nomeDivisao, rotuloRodada, ehRodadaAcesso, RODADAS_POR_TURNO, RODADA_ACESSO_IDA, RODADA_ACESSO_VOLTA, DIVISAO_ACESSO } from '@/lib/utils';
 import { Partida, Time, Estadio, Tecnico } from '@/lib/types';
 import { clientGetPartidas, clientTemporadaSelecionada, clientDivisaoSelecionada, clientGetTemporadaTimes, clientGetTimes, clientUpsertPartida, clientDeletePartida, clientGetEstadios, clientGetTecnicos, uid } from '@/lib/client';
 import { VincularPartidaApiFootball } from '@/components/VincularPartidaApiFootball';
@@ -33,6 +33,8 @@ export default function AdminPartidas() {
   const [mostrarTecnicosInativos, setMostrarTecnicosInativos] = useState(false);
   // Os técnicos agora são registrados na aba Escalação da partida; aqui a seção fica recolhida por padrão.
   const [mostrarTecnicos, setMostrarTecnicos] = useState(false);
+  // Rodada de Acesso (Série B): ao lançar a ida, cria também a volta com o mando invertido
+  const [criarVolta, setCriarVolta] = useState(true);
 
   const [temporada, setTemporada] = useState<number | null>(null);
   const [divisao, setDivisao] = useState<number | null>(null);
@@ -70,7 +72,64 @@ export default function AdminPartidas() {
   const rodadasDisponiveis = Array.from({length: TOTAL_RODADAS}, (_, i) => i + 1).filter(r => {
     const totalNaRodada = partidas.filter(p => p.rodada === r && p.id !== editId).length;
     return totalNaRodada < PARTIDAS_POR_RODADA;
+  // Série B: rodadas de Acesso (ida e volta) depois da 38, sem limite fixo de partidas
+  }).concat(divisao === DIVISAO_ACESSO ? [RODADA_ACESSO_IDA, RODADA_ACESSO_VOLTA] : []);
+
+  // Clubes que já jogam em cada rodada (ignora a partida em edição)
+  const timesNaRodada = (rodada: number | string, ignorarId: string | null = editId) => new Set(
+    rodada === '' ? [] : partidas.filter(p => p.rodada === +rodada && p.id !== ignorarId).flatMap(p => [p.time_casa_id, p.time_visitante_id])
+  );
+  const ocupados = timesNaRodada(form.rodada);
+  // Só os clubes ainda sem jogo na rodada escolhida
+  const timesLivres = times.filter(t => !ocupados.has(t.id));
+
+  // Ao trocar a rodada, tira clubes que já estejam jogando nela
+  const mudarRodada = (r: string) => setForm(v => {
+    const usados = timesNaRodada(r);
+    return {
+      ...v, rodada: r,
+      time_casa_id: usados.has(v.time_casa_id) ? '' : v.time_casa_id,
+      time_visitante_id: usados.has(v.time_visitante_id) ? '' : v.time_visitante_id,
+    };
   });
+
+  // Estádio de um mandante nas partidas geradas automaticamente: o último usado por ele em casa
+  // nesta temporada; sem histórico, o do cadastro do time.
+  const estadioDoMandante = (timeId: string): string | null =>
+    [...partidas].filter(p => p.time_casa_id === timeId && p.estadio_id).sort((a, b) => b.rodada - a.rodada)[0]?.estadio_id
+    ?? times.find(t => t.id === timeId)?.estadio_id ?? null;
+
+  const montarPartida = (rodada: number, casa: string, vis: string, hora: string): Partida => ({
+    id: `p${uid()}`, temporada: temporada ?? undefined, divisao: divisao ?? undefined,
+    rodada, data: '', hora: hora || '16:00', status: 'agendada',
+    time_casa_id: casa, time_visitante_id: vis,
+    estadio_id: estadioDoMandante(casa) as unknown as string, publico: 0,
+    placar_casa: 0, placar_visitante: 0, acrescimo_primeiro: 0, acrescimo_segundo: 0,
+    tecnico_casa_id: null, tecnico_visitante_id: null,
+    arbitragem: { principal: '', assistente1: '', assistente2: '', quarto: '', var: '' },
+    escalacao_casa: [], escalacao_visitante: [], gols: [], cartoes: [], substituicoes: [], stats_jogadores: [],
+  } as Partida);
+
+  // Partidas da rodada espelho (rodada + 19) que ainda não existem: mesmo confronto, mando invertido
+  const pendentesDoEspelho = (rod: number) => {
+    const ocup = timesNaRodada(rod + RODADAS_POR_TURNO, null);
+    return partidas.filter(p => p.rodada === rod && !ocup.has(p.time_casa_id) && !ocup.has(p.time_visitante_id));
+  };
+
+  const criarRodadaEspelho = async (rod: number) => {
+    const alvo = rod + RODADAS_POR_TURNO;
+    const novas = pendentesDoEspelho(rod);
+    if (novas.length === 0) return flash(false, `A ${alvo}ª rodada já tem todos os jogos da ${rod}ª.`);
+    if (!confirm(`Criar a ${alvo}ª rodada, espelho da ${rod}ª (mando invertido), com ${novas.length} partida(s)? Data e horário ficam em branco para preencher depois.`)) return;
+    setLoading(true);
+    try {
+      for (const o of novas) await clientUpsertPartida(montarPartida(alvo, o.time_visitante_id, o.time_casa_id, o.hora));
+      setOpenRodadas(v => ({ ...v, [alvo]: true }));
+      flash(true, `${alvo}ª rodada criada com ${novas.length} partida(s).`);
+      await load();
+    } catch (e) { flash(false, 'Erro: ' + String(e)); }
+    setLoading(false);
+  };
 
   // Técnicos elegíveis para cada select: sempre inclui os ativos, mais os
   // inativos quando o toggle "mostrar técnicos inativos" estiver ligado, mais
@@ -114,7 +173,17 @@ export default function AdminPartidas() {
         substituicoes: existente?.substituicoes ?? [],
         stats_jogadores: existente?.stats_jogadores ?? [],
       });
-      flash(true, editId?'Partida atualizada!':'Partida cadastrada!');
+      let textoVolta = '';
+      if (!editId && criarVolta && divisao === DIVISAO_ACESSO && +form.rodada === RODADA_ACESSO_IDA) {
+        const ocupVolta = timesNaRodada(RODADA_ACESSO_VOLTA, null);
+        if (ocupVolta.has(form.time_casa_id) || ocupVolta.has(form.time_visitante_id)) {
+          textoVolta = ' A volta não foi criada: um dos clubes já joga na rodada de volta.';
+        } else {
+          await clientUpsertPartida(montarPartida(RODADA_ACESSO_VOLTA, form.time_visitante_id, form.time_casa_id, form.hora));
+          textoVolta = ' Jogo de volta criado.';
+        }
+      }
+      flash(true, (editId?'Partida atualizada!':'Partida cadastrada!') + textoVolta);
       setForm(emptyForm()); setEditId(null); setShowForm(false); setMostrarTecnicosInativos(false);setMostrarTecnicos(false); load();
     } catch(e) { flash(false,'Erro: '+String(e)); }
     setLoading(false);
@@ -145,7 +214,8 @@ export default function AdminPartidas() {
       rodadas.forEach(rod => {
         // Só considera COMPLETA quando há 10 partidas de fato ENCERRADAS
         const count = partidas.filter(p => p.rodada === rod && p.status === 'encerrada').length;
-        init[rod] = count < PARTIDAS_POR_RODADA;
+        const total = partidas.filter(p => p.rodada === rod).length;
+        init[rod] = count < (ehRodadaAcesso(rod, divisao) ? total : PARTIDAS_POR_RODADA);
       });
       setOpenRodadas(init);
     }
@@ -181,10 +251,10 @@ export default function AdminPartidas() {
 
             {/* Rodada (lista 1-38, ocultando as já completas), Data e Hora — campos reduzidos a ~30% do tamanho original */}
             <div style={{display:'flex',gap:'.6rem',flexWrap:'wrap',marginBottom:'1rem'}}>
-              <div className="form-group" style={{width:90,margin:0}}><label>Rodada *</label>
-                <select value={form.rodada} onChange={f('rodada')}>
+              <div className="form-group" style={{width:130,margin:0}}><label>Rodada *</label>
+                <select value={form.rodada} onChange={e=>mudarRodada(e.target.value)}>
                   <option value="">Sel.</option>
-                  {rodadasDisponiveis.map(r=><option key={r} value={r}>{r}</option>)}
+                  {rodadasDisponiveis.map(r=><option key={r} value={r}>{ehRodadaAcesso(r,divisao)?rotuloRodada(r,divisao):r}</option>)}
                 </select>
               </div>
               <div className="form-group" style={{width:135,margin:0}}><label>Data</label><input type="date" value={form.data} onChange={f('data')} /></div>
@@ -196,13 +266,13 @@ export default function AdminPartidas() {
               <div className="form-group" style={{width:210,margin:0}}><label>Mandante *</label>
                 <select value={form.time_casa_id} onChange={e=>mudarMandante(e.target.value)}>
                   <option value="">Selecione...</option>
-                  {times.map(t=><option key={t.id} value={t.id}>{t.nome}</option>)}
+                  {timesLivres.map(t=><option key={t.id} value={t.id}>{t.nome}</option>)}
                 </select>
               </div>
               <div className="form-group" style={{width:210,margin:0}}><label>Visitante *</label>
                 <select value={form.time_visitante_id} onChange={f('time_visitante_id')}>
                   <option value="">Selecione...</option>
-                  {times.filter(t=>t.id!==form.time_casa_id).map(t=><option key={t.id} value={t.id}>{t.nome}</option>)}
+                  {timesLivres.filter(t=>t.id!==form.time_casa_id).map(t=><option key={t.id} value={t.id}>{t.nome}</option>)}
                 </select>
               </div>
               <div className="form-group" style={{width:300,margin:0}}><label>Estádio *</label>
@@ -212,6 +282,18 @@ export default function AdminPartidas() {
                 </select>
               </div>
             </div>
+
+            {form.rodada!==''&&(
+              <p style={{fontSize:'.75rem',color:'var(--text-muted)',margin:'-.5rem 0 1rem'}}>
+                {timesLivres.length===0?'Todos os clubes já têm jogo nesta rodada.':`${timesLivres.length} clube(s) ainda sem jogo nesta rodada.`}
+              </p>
+            )}
+            {!editId&&divisao===DIVISAO_ACESSO&&+form.rodada===RODADA_ACESSO_IDA&&(
+              <label style={{display:'flex',alignItems:'center',gap:'.5rem',fontSize:'.85rem',marginBottom:'1rem',cursor:'pointer'}}>
+                <input type="checkbox" checked={criarVolta} onChange={e=>setCriarVolta(e.target.checked)} />
+                Criar também o jogo de volta ({rotuloRodada(RODADA_ACESSO_VOLTA,divisao)}), com o mando invertido
+              </label>
+            )}
 
             <div style={{display:'flex',gap:'.6rem',flexWrap:'wrap',marginBottom:'1rem'}}>
               <div className="form-group" style={{width:130,margin:0}}><label>Status</label>
@@ -306,7 +388,8 @@ export default function AdminPartidas() {
         const ps=partidas.filter(p=>p.rodada===rod);
         // Só considera COMPLETA quando há 10 partidas de fato ENCERRADAS
         const countEncerradas = ps.filter(p => p.status === 'encerrada').length;
-        const completa = countEncerradas >= PARTIDAS_POR_RODADA;
+        const completa = countEncerradas >= (ehRodadaAcesso(rod, divisao) ? ps.length : PARTIDAS_POR_RODADA);
+        const espelhoPendente = rod >= 1 && rod <= RODADAS_POR_TURNO ? pendentesDoEspelho(rod).length : 0;
         // "Stats": todas as partidas da rodada têm escalação e todos os jogadores escalados validados na aba Stats
         const statsCompleto = ps.length > 0 && ps.every(p => {
           const escalados = [...(p.escalacao_casa ?? []), ...(p.escalacao_visitante ?? [])];
@@ -317,13 +400,23 @@ export default function AdminPartidas() {
         const isOpen=openRodadas[rod]??false;
         return (
           <section key={rod} style={{marginBottom:'1rem'}}>
-            <button onClick={()=>toggleRodada(rod)} style={{width:'100%',display:'flex',alignItems:'center',gap:'1rem',background:isOpen?'var(--surface)':'var(--surface2)',border:'1px solid var(--border)',borderRadius:isOpen?'10px 10px 0 0':10,padding:'.8rem 1.25rem',cursor:'pointer',textAlign:'left'}}>
-              <span style={{fontFamily:"'Bebas Neue',sans-serif",fontSize:'1.5rem',color:'var(--text)'}}>{rod}ª Rodada</span>
+            <div style={{display:'flex',alignItems:'stretch',gap:'.5rem'}}>
+            <button onClick={()=>toggleRodada(rod)} style={{flex:1,display:'flex',alignItems:'center',gap:'1rem',background:isOpen?'var(--surface)':'var(--surface2)',border:'1px solid var(--border)',borderRadius:isOpen?'10px 10px 0 0':10,padding:'.8rem 1.25rem',cursor:'pointer',textAlign:'left'}}>
+              <span style={{fontFamily:"'Bebas Neue',sans-serif",fontSize:'1.5rem',color:'var(--text)'}}>{rotuloRodada(rod,divisao)}</span>
               <span style={{fontSize:'.75rem',color:'var(--text-muted)',flex:1}}>{ps.length} partida(s) · {countEncerradas} encerrada(s)</span>
               {completa&&<span style={{fontSize:'.68rem',background:'rgba(0,168,79,.12)',color:'var(--verde)',border:'1px solid rgba(0,168,79,.25)',borderRadius:4,padding:'.15rem .5rem',fontWeight:700}}>COMPLETA</span>}
               {statsCompleto&&<span title="Todos os jogadores das partidas da rodada estão validados na aba Stats" style={{fontSize:'.68rem',background:'rgba(0,168,79,.12)',color:'var(--verde)',border:'1px solid rgba(0,168,79,.25)',borderRadius:4,padding:'.15rem .5rem',fontWeight:700}}>STATS</span>}
               <span style={{color:'var(--text-muted)',fontSize:'1.1rem',transform:isOpen?'rotate(180deg)':'none',transition:'transform .2s'}}>▾</span>
             </button>
+            {rod>=1&&rod<=RODADAS_POR_TURNO&&ps.length>0&&(
+              <button type="button" className="btn btn-ghost btn-sm" disabled={loading||espelhoPendente===0}
+                onClick={()=>criarRodadaEspelho(rod)}
+                title={espelhoPendente===0?`A ${rod+RODADAS_POR_TURNO}ª rodada já tem os jogos desta rodada`:`Cria a ${rod+RODADAS_POR_TURNO}ª rodada com os mesmos confrontos e o mando invertido`}
+                style={{whiteSpace:'nowrap'}}>
+                {espelhoPendente===0?`✓ ${rod+RODADAS_POR_TURNO}ª criada`:`🔁 Criar ${rod+RODADAS_POR_TURNO}ª (espelho)`}
+              </button>
+            )}
+            </div>
             {isOpen&&(
               <div style={{border:'1px solid var(--border)',borderTop:'none',borderRadius:'0 0 10px 10px',padding:'1rem',background:'var(--surface)',display:'flex',flexDirection:'column',gap:'.5rem'}}>
                 {ps.map(p=>(
