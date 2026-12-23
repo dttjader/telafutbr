@@ -19,17 +19,20 @@ export function RodadasClient({ partidas, times, estadios }: Props) {
   const sorted = useMemo(() => [...partidas].sort((a, b) => a.rodada - b.rodada || (a.data || '').localeCompare(b.data)), [partidas]);
   const rodadas = useMemo(() => [...new Set(sorted.map(p => p.rodada))].sort((a, b) => b - a), [sorted]);
 
+  // Rodada "atual" = a que tem os PRÓXIMOS jogos: primeiro algum jogo ao vivo; senão o próximo jogo
+  // agendado (data de hoje em diante); senão a menor rodada com jogos agendados sem data; senão a última.
   const rodadaAtual = useMemo(() => {
-    const rodsAsc = [...rodadas].sort((a, b) => a - b);
-    return rodsAsc.reduce((atual, rod) => {
-      // Só conta partidas realmente encerradas para considerar a rodada completa
-      const doRodada = sorted.filter(p => p.rodada === rod);
-      const count = doRodada.filter(p => p.status === 'encerrada').length;
-      // Rodadas de Acesso não têm tamanho fixo: ficam completas quando todas as partidas cadastradas terminam
-      const limite = ehRodadaAcesso(rod, doRodada[0]?.divisao) ? doRodada.length : PARTIDAS_POR_RODADA;
-      if (count < limite) return rod;
-      return atual;
-    }, rodsAsc[rodsAsc.length - 1]);
+    const d = new Date();
+    const hoje = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const aoVivo = sorted.find(p => p.status === 'ao_vivo');
+    if (aoVivo) return aoVivo.rodada;
+    const proximo = sorted
+      .filter(p => p.status === 'agendada' && p.data && p.data >= hoje)
+      .sort((a, b) => a.data.localeCompare(b.data) || (a.hora || '').localeCompare(b.hora || ''))[0];
+    if (proximo) return proximo.rodada;
+    const semData = sorted.filter(p => p.status === 'agendada' && !p.data).sort((a, b) => a.rodada - b.rodada)[0];
+    if (semData) return semData.rodada;
+    return rodadas.length > 0 ? Math.max(...rodadas) : 0;
   }, [rodadas, sorted]);
 
   const initialOpen = useMemo(() => {
