@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { comEditor } from '@/lib/authServer';
 import { getConfig, saveConfig } from '@/lib/config';
 
 // Sem parâmetros, vale a temporada/divisão selecionadas no site (cookies).
@@ -17,7 +18,9 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function PUT(req: NextRequest) {
+export function PUT(req: NextRequest) { return comEditor(req, () => PUTEditor(req)); }
+
+async function PUTEditor(req: NextRequest) {
   try {
     const { temporada, divisao } = params(req);
     const body = await req.json();
