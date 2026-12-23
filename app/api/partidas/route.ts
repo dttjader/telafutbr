@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { comEditor } from '@/lib/authServer';
 import { getPartidas, upsertPartida, deletePartida, uid } from '@/lib/data';
 import { Partida } from '@/lib/types';
 import { temporadaSelecionada, divisaoSelecionada } from '@/lib/temporada';
@@ -11,7 +12,9 @@ export async function GET() {
   }
 }
 
-export async function POST(req: NextRequest) {
+export function POST(req: NextRequest) { return comEditor(req, () => POSTEditor(req)); }
+
+async function POSTEditor(req: NextRequest) {
   try {
     const body = await req.json();
     const temporada: number = body.temporada ?? await temporadaSelecionada();
@@ -36,7 +39,9 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function PUT(req: NextRequest) {
+export function PUT(req: NextRequest) { return comEditor(req, () => PUTEditor(req)); }
+
+async function PUTEditor(req: NextRequest) {
   try {
     return NextResponse.json(await upsertPartida(await req.json()));
   } catch (e) {
@@ -44,7 +49,9 @@ export async function PUT(req: NextRequest) {
   }
 }
 
-export async function DELETE(req: NextRequest) {
+export function DELETE(req: NextRequest) { return comEditor(req, () => DELETEEditor(req)); }
+
+async function DELETEEditor(req: NextRequest) {
   try {
     const { id } = await req.json();
     await deletePartida(id);
