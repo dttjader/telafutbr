@@ -7,49 +7,13 @@ import {
   fmtInt, fmtDec, fmtPct, TAMANHO_TOP, type RankingItem,
 } from '@/lib/rankings';
 import { ordenarClassificacao } from '@/lib/classificacao';
+import { gerarDias } from '@/lib/linhaDoTempo';
 import { partidaContabilizada, tecnicosRegistrados, partidaDeClassificacao } from '@/lib/utils';
 
 // Página principal do site — mostra o painel Resumo, alimentado por versões
 // condensadas das outras telas do site. Novas seções devem ser adicionadas
 // como <section> abaixo.
 export const dynamic = 'force-dynamic';
-
-interface DiaResumo {
-  data: string;
-  label: string;      // dd/mm
-  diaSemana: string;   // seg., ter., ...
-  isHoje: boolean;
-  jogos: Partida[];
-}
-
-// Gera os 5 dias da linha do tempo: 2 no passado, hoje, 2 no futuro (D-2 até D+2)
-function gerarDias(partidas: Partida[]): DiaResumo[] {
-  const hoje = new Date();
-  hoje.setHours(0, 0, 0, 0);
-
-  const dias: DiaResumo[] = [];
-  for (let offset = -2; offset <= 2; offset++) {
-    const d = new Date(hoje);
-    d.setDate(d.getDate() + offset);
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    const dataISO = `${y}-${m}-${day}`;
-
-    const jogos = partidas
-      .filter(p => p.data === dataISO)
-      .sort((a, b) => a.hora.localeCompare(b.hora));
-
-    dias.push({
-      data: dataISO,
-      label: `${day}/${m}`,
-      diaSemana: d.toLocaleDateString('pt-BR', { weekday: 'short' }),
-      isHoje: offset === 0,
-      jogos,
-    });
-  }
-  return dias;
-}
 
 const formaColor: Record<string, string> = { V: 'var(--libertadores)', E: '#f59e0b', D: 'var(--rebaixamento)' };
 
@@ -305,7 +269,7 @@ export default async function Home() {
     getPartidas(), getTimes(), getJogadores(), getTecnicos(),
   ]);
 
-  const dias = gerarDias(partidas);
+  const dias = gerarDias(partidas, 2);
 
   // ── Classificação (resumida) ──────────────────────────────────────────────
   const encerradas = partidas
@@ -687,7 +651,7 @@ export default async function Home() {
           <h2 style={{ fontSize: '1.4rem', marginBottom: '1rem', paddingBottom: '.5rem', borderBottom: '1px solid var(--border)' }}>
             📅 Próximos Jogos
           </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '.6rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${dias.length}, 1fr)`, gap: '.6rem' }}>
             {dias.map(dia => (
               <div key={dia.data} style={{
                 background: dia.isHoje ? 'rgba(0,168,79,.08)' : 'var(--surface)',
