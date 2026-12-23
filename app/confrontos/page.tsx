@@ -119,15 +119,15 @@ export default async function ConfrontosPage() {
   const awayShadeBg = ['rgba(59,130,246,.35)', 'rgba(59,130,246,.25)', 'rgba(59,130,246,.16)', 'rgba(59,130,246,.09)', 'rgba(59,130,246,.04)'];
   const resColor: Record<string, string> = { V: 'var(--libertadores)', E: '#f59e0b', D: 'var(--rebaixamento)' };
 
-  const th: React.CSSProperties = { border: '1px solid #2a2a2a', textAlign: 'center', padding: '3px 2px', fontSize: 11, background: 'var(--surface2)', color: 'var(--text-muted)', whiteSpace: 'nowrap', fontFamily: "'Bebas Neue',sans-serif", letterSpacing: '.05em' };
-  const td: React.CSSProperties = { border: '1px solid #222', textAlign: 'center', padding: '3px 1px', fontSize: 12, lineHeight: 1.4 };
+  const th: React.CSSProperties = { border: '1px solid #2a2a2a', textAlign: 'center', padding: '3px 2px', fontSize: 13, background: 'var(--surface2)', color: 'var(--text-muted)', whiteSpace: 'nowrap', fontFamily: "'Bebas Neue',sans-serif", letterSpacing: '.05em' };
+  const td: React.CSSProperties = { border: '1px solid #222', textAlign: 'center', padding: '3px 1px', fontSize: 14, lineHeight: 1.4 };
 
   return (
     <div style={{ paddingBottom: '4rem' }}>
       <div style={{ background: 'linear-gradient(135deg,#0a0a0a 0%,#0d1f0d 50%,#0a0a0a 100%)', borderBottom: '1px solid var(--border)', padding: '2rem 0 1.5rem', marginBottom: '1.5rem' }}>
         <div className="container">
           <p style={{ fontSize: '.75rem', color: 'var(--verde)', textTransform: 'uppercase', letterSpacing: '.2em', fontWeight: 700, marginBottom: '.3rem' }}>Quadro de Jogos</p>
-          <h1 style={{ fontSize: 'clamp(2rem,5vw,3.5rem)' }}>Confrontos Diretos 2026</h1>
+          <h1 style={{ fontSize: 'clamp(2rem,5vw,3.5rem)' }}>Confrontos Diretos</h1>
         </div>
       </div>
 
@@ -156,20 +156,23 @@ export default async function ConfrontosPage() {
 
         {/* Cross table */}
         <div style={{ overflowX: 'auto', borderRadius: 8, border: '1px solid var(--border)', marginBottom: '2rem' }}>
-          <table style={{ borderCollapse: 'collapse', tableLayout: 'fixed', minWidth: 900 }}>
+          <table style={{ borderCollapse: 'collapse', tableLayout: 'fixed', minWidth: 980 }}>
             <colgroup>
-              <col style={{ width: 36 }} />
-              {times.map(t => <col key={t.id} style={{ width: 36 }} />)}
-              {['P', 'V', 'E', 'D', 'GM', 'GS', 'Pts'].map(h => <col key={h} style={{ width: 30 }} />)}
+              <col style={{ width: 44 }} />
+              {times.map(t => <col key={t.id} style={{ width: 38 }} />)}
+              <col style={{ width: 30 }} />
+              <col style={{ width: 58 }} />
+              <col style={{ width: 54 }} />
+              <col style={{ width: 34 }} />
             </colgroup>
             <thead>
               <tr>
-                <th style={{ ...th, fontSize: 8 }}>↓Casa/Vis→</th>
+                <th style={{ ...th, fontSize: 9 }}>↓Casa/Vis→</th>
                 {times.map(t => (
-                  <th key={t.id} style={{ ...th, writingMode: 'vertical-rl', transform: 'rotate(180deg)', height: 56, verticalAlign: 'bottom', padding: '4px 1px', fontSize: 9 }}>{t.id}</th>
+                  <th key={t.id} style={{ ...th, writingMode: 'vertical-rl', transform: 'rotate(180deg)', height: 60, verticalAlign: 'bottom', padding: '4px 1px', fontSize: 12 }}>{t.id}</th>
                 ))}
-                {['P', 'V', 'E', 'D', 'GM', 'GS', 'Pts'].map(h => (
-                  <th key={h} style={{ ...th, background: '#1a2a1a', color: 'var(--verde)', writingMode: 'vertical-rl', transform: 'rotate(180deg)', height: 56, verticalAlign: 'bottom', padding: '4px 1px' }}>{h}</th>
+                {['P', 'V-E-D', 'GM-GS', 'Pts'].map(h => (
+                  <th key={h} style={{ ...th, background: '#1a2a1a', color: 'var(--verde)', writingMode: 'vertical-rl', transform: 'rotate(180deg)', height: 60, verticalAlign: 'bottom', padding: '4px 1px' }}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -178,7 +181,7 @@ export default async function ConfrontosPage() {
                 const r = resumo[i];
                 return (
                   <tr key={time.id} style={{ background: i % 2 === 0 ? 'var(--surface)' : 'var(--surface2)' }}>
-                    <td style={{ ...td, background: 'var(--surface2)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12, fontWeight: 600, position: 'sticky', left: 0, zIndex: 1, color: 'var(--text)' }}>{time.id}</td>
+                    <td style={{ ...td, background: 'var(--surface2)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14, fontWeight: 600, position: 'sticky', left: 0, zIndex: 1, color: 'var(--text)' }}>{time.id}</td>
                     {times.map((colTime, j) => {
                       if (i === j) return <td key={j} style={{ ...td, background: '#1a1a1a' }}>—</td>;
                       const p = placar[i][j];
@@ -206,12 +209,11 @@ export default async function ConfrontosPage() {
                       );
                     })}
                     <td style={{ ...td, background: '#111', color: 'var(--text-muted)' }}>{r.j}</td>
-                    <td style={{ ...td, background: '#111', color: '#22c55e', fontWeight: 600 }}>{r.v}</td>
-                    <td style={{ ...td, background: '#111', color: 'var(--text-muted)' }}>{r.e}</td>
-                    <td style={{ ...td, background: '#111', color: '#ef4444', fontWeight: 600 }}>{r.d}</td>
-                    <td style={{ ...td, background: '#111', color: 'var(--text-muted)' }}>{r.gm}</td>
-                    <td style={{ ...td, background: '#111', color: 'var(--text-muted)' }}>{r.gs}</td>
-                    <td style={{ ...td, background: '#0d1a0d', color: 'var(--amarelo)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 12 }}>{r.pts}</td>
+                    <td style={{ ...td, background: '#111', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                      <span style={{ color: '#22c55e', fontWeight: 600 }}>{r.v}</span>-{r.e}-<span style={{ color: '#ef4444', fontWeight: 600 }}>{r.d}</span>
+                    </td>
+                    <td style={{ ...td, background: '#111', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{r.gm}-{r.gs}</td>
+                    <td style={{ ...td, background: '#0d1a0d', color: 'var(--amarelo)', fontFamily: "'Bebas Neue',sans-serif", fontSize: 14 }}>{r.pts}</td>
                   </tr>
                 );
               })}
