@@ -157,7 +157,7 @@ export default async function PartidaPage({params}:{params:Promise<{id:string}>}
       </div>
 
       <div className="container">
-        {tc&&tv&&<HistoricoConfronto siglaCasa={tc.sigla} siglaVisitante={tv.sigla} nomeCasa={tc.nome} nomeVisitante={tv.nome} />}
+        {tc&&tv&&<HistoricoConfronto siglaCasa={tc.sigla} siglaVisitante={tv.sigla} nomeCasa={tc.nome} nomeVisitante={tv.nome} divisao={partida.divisao} />}
         {(partida.escalacao_casa.length>0||partida.escalacao_visitante.length>0)&&(
           <div style={sS}><h3 style={sT}>👕 Escalações</h3>
             <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'1.5rem'}}>
