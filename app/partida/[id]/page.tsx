@@ -2,6 +2,7 @@ import { tecnicosRegistrados } from '@/lib/utils';
 import { notFound } from 'next/navigation';
 import { getPartida, getTimes, getJogadores, getEstadios, getTecnicos, formatDate } from '@/lib/data';
 import { EscudoTime } from '@/components/EscudoTime';
+import { HistoricoConfronto } from '@/components/HistoricoConfronto';
 
 export const dynamic = 'force-dynamic';
 
@@ -156,6 +157,7 @@ export default async function PartidaPage({params}:{params:Promise<{id:string}>}
       </div>
 
       <div className="container">
+        {tc&&tv&&<HistoricoConfronto siglaCasa={tc.sigla} siglaVisitante={tv.sigla} nomeCasa={tc.nome} nomeVisitante={tv.nome} />}
         {(partida.escalacao_casa.length>0||partida.escalacao_visitante.length>0)&&(
           <div style={sS}><h3 style={sT}>👕 Escalações</h3>
             <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'1.5rem'}}>
