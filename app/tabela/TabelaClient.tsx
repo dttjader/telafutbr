@@ -69,6 +69,7 @@ function misturarCores(corA: string, corB: string, peso: number): string {
 export function TabelaClient({ tabela, times, config, rodadas, posicoesPorRodada, formaTime, timesRecentes, totalTimes: totalTimesProp, divisao = 1 }: Props) {
   const [showChart, setShowChart] = useState(false);
   const [hoveredTime, setHoveredTime] = useState<string | null>(null);
+  const [colunasCompletas, setColunasCompletas] = useState(false); // só afeta o celular
   const totalTimes = totalTimesProp || times.length || 20;
 
   // Projeção: melhor posição possível se o time vencer todas as partidas restantes.
@@ -151,21 +152,28 @@ export function TabelaClient({ tabela, times, config, rodadas, posicoesPorRodada
             </span>
           ))}
           <button
-            onClick={() => setShowChart(s => !s)}
-            className="btn btn-ghost btn-sm"
+            onClick={() => setColunasCompletas(c => !c)}
+            className="btn btn-ghost btn-sm only-mobile-btn"
             style={{ marginLeft: 'auto' }}
+          >
+            {colunasCompletas ? '↩ Tabela compacta' : '↔ Ver todas as colunas'}
+          </button>
+          <button
+            onClick={() => setShowChart(s => !s)}
+            className="btn btn-ghost btn-sm chart-toggle"
           >
             {showChart ? '📋 Ocultar gráfico' : '📈 Evolução por rodada'}
           </button>
         </div>
 
         {/* Tabela */}
-        <div style={{ overflowX: 'auto', borderRadius: 12, border: '1px solid var(--border)', marginBottom: showChart ? '1.5rem' : 0 }}>
+        <div className={`tb-wrap${colunasCompletas ? ' tb-completa' : ''}`} style={{ overflowX: 'auto', borderRadius: 12, border: '1px solid var(--border)', marginBottom: showChart ? '1.5rem' : 0 }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.875rem' }}>
             <thead style={{ background: 'var(--surface2)', borderBottom: '2px solid var(--verde)' }}>
               <tr>
                 {['#', 'Time', 'P', 'J', 'V', 'E', 'D', 'GP', 'GC', 'SG', 'Faltam', 'Pos. máx.', 'Forma'].map(h => (
                   <th key={h}
+                    className={h === '#' ? 'tb-s1' : h === 'Time' ? 'tb-s2' : ['P', 'J', 'SG'].includes(h) ? '' : 'tb-x'}
                     title={h === 'Faltam' ? 'Partidas restantes (de 38)' : h === 'Pos. máx.' ? 'Melhor posição possível vencendo todas as partidas restantes' : undefined}
                     style={{ padding: '.7rem .9rem', textAlign: h === 'Time' ? 'left' : 'center', fontFamily: "'Bebas Neue',sans-serif", fontSize: '.9rem', letterSpacing: '.08em', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{h}</th>
                 ))}
@@ -184,33 +192,34 @@ export function TabelaClient({ tabela, times, config, rodadas, posicoesPorRodada
                   .find(v => v.time_id === row.time_id);
                 return (
                   <tr key={row.time_id} style={{ borderBottom: '1px solid #1e1e1e', background: zonaRowBg[zona] }}>
-                    <td style={{ padding: '.6rem .9rem' }}>
+                    <td className="tb-s1" style={{ padding: '.6rem .9rem' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '.4rem' }}>
                         <span style={{ width: 3, height: 22, borderRadius: 2, background: zonaColor[zona], display: 'inline-block' }} />
                         <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: '1.1rem' }}>{row.posicao}</span>
                       </div>
                     </td>
-                    <td style={{ padding: '.6rem .9rem' }}>
+                    <td className="tb-s2" style={{ padding: '.6rem .9rem' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '.6rem', whiteSpace: 'nowrap', flexWrap: 'wrap' }}>
                         <EscudoTime time={t ?? undefined} size={30} />
-                        <span style={{ fontWeight: 600 }}>{t?.nome}</span>
-                        {isRecente && <span style={{ fontSize: '.6rem', background: 'rgba(255,223,0,.15)', color: 'var(--amarelo)', padding: '.1rem .35rem', borderRadius: 3, fontWeight: 700 }}>RECENTE</span>}
-                        {vagaDireta && <span title={vagaDireta.motivo} style={{ fontSize: '.6rem', background: 'rgba(163,230,53,.15)', color: '#a3e635', padding: '.1rem .35rem', borderRadius: 3, fontWeight: 700, cursor: 'help' }}>⭐ VAGA DIRETA</span>}
+                        <span className="nome-full" style={{ fontWeight: 600 }}>{t?.nome}</span>
+                        <span className="nome-sigla">{t?.sigla}</span>
+                        {isRecente && <span className="hide-mobile" style={{ fontSize: '.6rem', background: 'rgba(255,223,0,.15)', color: 'var(--amarelo)', padding: '.1rem .35rem', borderRadius: 3, fontWeight: 700 }}>RECENTE</span>}
+                        {vagaDireta && <span className="hide-mobile" title={vagaDireta.motivo} style={{ fontSize: '.6rem', background: 'rgba(163,230,53,.15)', color: '#a3e635', padding: '.1rem .35rem', borderRadius: 3, fontWeight: 700, cursor: 'help' }}>⭐ VAGA DIRETA</span>}
                       </div>
-                      {vagaDireta && <div style={{ fontSize: '.68rem', color: '#a3e635', opacity: .8, marginTop: '.1rem', paddingLeft: 36 }}>{vagaDireta.motivo}</div>}
+                      {vagaDireta && <div className="hide-mobile" style={{ fontSize: '.68rem', color: '#a3e635', opacity: .8, marginTop: '.1rem', paddingLeft: 36 }}>{vagaDireta.motivo}</div>}
                     </td>
                     <td style={{ textAlign: 'center', fontFamily: "'Bebas Neue',sans-serif", fontSize: '1.2rem', color: 'var(--amarelo)', padding: '.6rem .9rem' }}>{row.pontos}</td>
                     <td style={{ textAlign: 'center', padding: '.6rem .9rem' }}>{row.jogos}</td>
-                    <td style={{ textAlign: 'center', color: 'var(--libertadores)', fontWeight: 600, padding: '.6rem .9rem' }}>{row.vitorias}</td>
-                    <td style={{ textAlign: 'center', padding: '.6rem .9rem' }}>{row.empates}</td>
-                    <td style={{ textAlign: 'center', color: 'var(--rebaixamento)', fontWeight: 600, padding: '.6rem .9rem' }}>{row.derrotas}</td>
-                    <td style={{ textAlign: 'center', padding: '.6rem .9rem' }}>{row.gols_pro}</td>
-                    <td style={{ textAlign: 'center', padding: '.6rem .9rem' }}>{row.gols_contra}</td>
+                    <td className="tb-x" style={{ textAlign: 'center', color: 'var(--libertadores)', fontWeight: 600, padding: '.6rem .9rem' }}>{row.vitorias}</td>
+                    <td className="tb-x" style={{ textAlign: 'center', padding: '.6rem .9rem' }}>{row.empates}</td>
+                    <td className="tb-x" style={{ textAlign: 'center', color: 'var(--rebaixamento)', fontWeight: 600, padding: '.6rem .9rem' }}>{row.derrotas}</td>
+                    <td className="tb-x" style={{ textAlign: 'center', padding: '.6rem .9rem' }}>{row.gols_pro}</td>
+                    <td className="tb-x" style={{ textAlign: 'center', padding: '.6rem .9rem' }}>{row.gols_contra}</td>
                     <td style={{ textAlign: 'center', fontWeight: 600, padding: '.6rem .9rem', color: row.saldo > 0 ? 'var(--libertadores)' : row.saldo < 0 ? 'var(--rebaixamento)' : 'inherit' }}>
                       {row.saldo > 0 ? `+${row.saldo}` : row.saldo}
                     </td>
-                    <td style={{ textAlign: 'center', padding: '.6rem .9rem' }}>{proj.restantes}</td>
-                    <td style={{ padding: '.6rem .9rem' }}
+                    <td className="tb-x" style={{ textAlign: 'center', padding: '.6rem .9rem' }}>{proj.restantes}</td>
+                    <td className="tb-x" style={{ padding: '.6rem .9rem' }}
                       title={`Vencendo os ${proj.restantes} jogos restantes: ${proj.pontosMax} pts, até o ${proj.posicaoMax}º lugar`}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.4rem' }}>
                         <span style={{ width: 3, height: 22, borderRadius: 2, background: zonaColor[zonaMax], display: 'inline-block' }} />
@@ -218,7 +227,7 @@ export function TabelaClient({ tabela, times, config, rodadas, posicoesPorRodada
                         <span style={{ fontSize: '.65rem', color: 'var(--text-muted)' }}>({proj.pontosMax} pts)</span>
                       </div>
                     </td>
-                    <td style={{ textAlign: 'center', padding: '.6rem .5rem' }}>
+                    <td className="tb-x" style={{ textAlign: 'center', padding: '.6rem .5rem' }}>
                       <div style={{ display: 'flex', gap: 2, justifyContent: 'center' }}>
                         {forma.length === 0
                           ? <span style={{ fontSize: '.7rem', color: '#444' }}>—</span>
@@ -240,10 +249,10 @@ export function TabelaClient({ tabela, times, config, rodadas, posicoesPorRodada
         {showChart && rodadas.length > 0 && (
           <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '1.25rem' }}>
             <h3 style={{ fontSize: '1.3rem', marginBottom: '1rem', color: 'var(--amarelo)' }}>📈 Evolução da classificação por rodada</h3>
-            <p style={{ fontSize: '.75rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>Passe o mouse sobre uma linha para destacar o time.</p>
+            <p style={{ fontSize: '.75rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>Passe o mouse (ou toque) sobre uma linha para destacar o time.</p>
 
             <div style={{ overflowX: 'auto' }}>
-              <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', minWidth: 400, display: 'block' }}>
+              <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" style={{ width: '100%', display: 'block' }}>
                 {/* Grid horizontal (posições) */}
                 {Array.from({ length: maxPos }, (_, i) => i + 1).map(pos => (
                   <g key={pos}>
@@ -294,7 +303,8 @@ export function TabelaClient({ tabela, times, config, rodadas, posicoesPorRodada
                   return (
                     <g key={timeId} style={{ cursor: 'pointer' }}
                       onMouseEnter={() => setHoveredTime(timeId)}
-                      onMouseLeave={() => setHoveredTime(null)}>
+                      onMouseLeave={() => setHoveredTime(null)}
+                      onClick={() => setHoveredTime(h => (h === timeId ? null : timeId))}>
                       <path
                         d={pathForTime(timeId)}
                         fill="none"
@@ -343,6 +353,7 @@ export function TabelaClient({ tabela, times, config, rodadas, posicoesPorRodada
                   <span key={timeId}
                     onMouseEnter={() => setHoveredTime(timeId)}
                     onMouseLeave={() => setHoveredTime(null)}
+                    onClick={() => setHoveredTime(h => (h === timeId ? null : timeId))}
                     style={{
                       display: 'flex', alignItems: 'center', gap: '.3rem',
                       fontSize: '.72rem', cursor: 'pointer',
