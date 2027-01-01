@@ -119,7 +119,7 @@ function GrupoPesoTable({
       ) : (
         <>
           <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid var(--border)' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.85rem' }}>
+            <div className="rolagem-x"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.85rem' }}>
               <thead style={{ background: 'var(--surface2)', borderBottom: `2px solid ${cor}` }}>
                 <tr>
                   {['Peso', 'Rodada', 'Partida', 'Jogador', 'Time', 'Tipo', 'Min.'].map(h => (
@@ -166,7 +166,7 @@ function GrupoPesoTable({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </div>
           {itens.length > LIMITE && (
             <div style={{ textAlign: 'center', marginTop: '.75rem' }}>
@@ -186,7 +186,7 @@ function GrupoPesoTable({
 function StatsOptaTable({ dados, times }: { dados: StatJogador[]; times: Time[] }) {
   return (
     <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid var(--border)' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.82rem' }}>
+      <div className="rolagem-x"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.82rem' }}>
         <thead style={{ background: 'var(--surface2)', borderBottom: '2px solid var(--verde)' }}>
           <tr>
             {['Jogador', 'Time', 'Jogos', 'S', 'SoT', 'SB', 'P', 'C', 'Crn', 'Tk', 'Off', 'FC', 'FS', 'Sav'].map(h => (
@@ -234,7 +234,7 @@ function StatsOptaTable({ dados, times }: { dados: StatJogador[]; times: Time[] 
             );
           })}
         </tbody>
-      </table>
+      </table></div>
     </div>
   );
 }
@@ -248,7 +248,7 @@ function StatsOptaTable({ dados, times }: { dados: StatJogador[]; times: Time[] 
 function EscanteiosCruzamentoTable({ dados, times }: { dados: StatJogador[]; times: Time[] }) {
   return (
     <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid var(--border)' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.82rem' }}>
+      <div className="rolagem-x"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.82rem' }}>
         <thead style={{ background: 'var(--surface2)', borderBottom: '2px solid var(--verde)' }}>
           <tr>
             {['Jogador', 'Time', 'Crn', 'Assist. Escanteio', 'Índice', 'C', 'Assist. Cruzamento', 'Índice'].map(h => (
@@ -287,7 +287,7 @@ function EscanteiosCruzamentoTable({ dados, times }: { dados: StatJogador[]; tim
             );
           })}
         </tbody>
-      </table>
+      </table></div>
     </div>
   );
 }
@@ -299,7 +299,7 @@ function EscanteiosCruzamentoTable({ dados, times }: { dados: StatJogador[]; tim
 function PassesPorNoventaTable({ dados, times }: { dados: StatJogador[]; times: Time[] }) {
   return (
     <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid var(--border)' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.82rem' }}>
+      <div className="rolagem-x"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.82rem' }}>
         <thead style={{ background: 'var(--surface2)', borderBottom: '2px solid var(--verde)' }}>
           <tr>
             {['Jogador', 'Time', 'Passes (P)', 'Minutos', 'Passes/90', 'Passes/Minutos'].map(h => (
@@ -341,7 +341,7 @@ function PassesPorNoventaTable({ dados, times }: { dados: StatJogador[]; times: 
             );
           })}
         </tbody>
-      </table>
+      </table></div>
     </div>
   );
 }
@@ -533,7 +533,7 @@ export function AnaliticoClient({ lista, totalPartidas, times, pesoGols }: Props
 
   const Tabela = ({ dados }: { dados: StatJogador[] }) => (
     <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid var(--border)' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.82rem' }}>
+      <div className="rolagem-x"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.82rem' }}>
         <thead style={{ background: 'var(--surface2)', borderBottom: '2px solid var(--verde)' }}>
           <tr>
             {[
@@ -566,7 +566,7 @@ export function AnaliticoClient({ lista, totalPartidas, times, pesoGols }: Props
             : <TabelaRows dados={dados} />
           }
         </tbody>
-      </table>
+      </table></div>
     </div>
   );
 
