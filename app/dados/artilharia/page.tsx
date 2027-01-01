@@ -50,7 +50,7 @@ function formatPor90(valor: number, minutos: number): string {
 function FinalizacaoTable({ dados, times }: { dados: FinalizacaoRow[]; times: import('@/lib/types').Time[] }) {
   return (
     <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid var(--border)' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.82rem' }}>
+      <div className="rolagem-x"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.82rem' }}>
         <thead style={{ background: 'var(--surface2)', borderBottom: '2px solid var(--verde)' }}>
           <tr>
             {['Jogador', 'Time', 'Gols', 'S', 'SoT', 'SB', 'Off', 'Índice G/(Off+S)', 'Índice G/SoT', 'Pontaria SoT/S', 'Bloqueio SB/S', 'S/90'].map(h => (
@@ -91,7 +91,7 @@ function FinalizacaoTable({ dados, times }: { dados: FinalizacaoRow[]; times: im
             );
           })}
         </tbody>
-      </table>
+      </table></div>
     </div>
   );
 }
