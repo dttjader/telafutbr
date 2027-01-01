@@ -810,7 +810,7 @@ export default async function TimePerfilPage({ params }: { params: Promise<{ sig
             ))}
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div className="stack-mobile" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
             <div style={card}>
               <h3 style={{ fontSize: '1.05rem', color: 'var(--verde)', marginBottom: '.6rem' }}>🏠 Como Mandante</h3>
               <p style={{ fontSize: '.82rem', color: 'var(--text-muted)' }}>
@@ -830,7 +830,7 @@ export default async function TimePerfilPage({ params }: { params: Promise<{ sig
         <section style={{ marginBottom: '2.5rem' }}>
           <h2 style={sectionTitle}>🗓️ Partidas ({jogosOrdemRecente.length})</h2>
           <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid var(--border)' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <div className="rolagem-x"><table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead style={{ background: 'var(--surface2)', borderBottom: '2px solid var(--verde)' }}>
                 <tr>
                   {['Rodada', 'Data', 'Local', 'Adversário', 'Placar', 'Resultado', 'Estádio', 'Público', 'Árbitro'].map(h => <th key={h} style={th}>{h}</th>)}
@@ -862,7 +862,7 @@ export default async function TimePerfilPage({ params }: { params: Promise<{ sig
                   <tr><td colSpan={9} style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>Nenhuma partida encerrada.</td></tr>
                 )}
               </tbody>
-            </table>
+            </table></div>
           </div>
           {jogosComPublicoCasa.length > 0 && (
             <p style={{ fontSize: '.78rem', color: 'var(--text-muted)', marginTop: '.6rem' }}>
@@ -873,7 +873,7 @@ export default async function TimePerfilPage({ params }: { params: Promise<{ sig
 
         {/* ── Artilharia e Assistências ─────────────────────────────────────── */}
         <section style={{ marginBottom: '2.5rem' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
+          <div className="stack-mobile" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
             <div>
               <h2 style={sectionTitle}>⚽ Artilharia</h2>
               {artilheiros.length === 0 ? <p style={{ color: 'var(--text-muted)' }}>Sem gols registrados.</p> : (
@@ -970,7 +970,7 @@ export default async function TimePerfilPage({ params }: { params: Promise<{ sig
         <section style={{ marginBottom: '2.5rem' }}>
           <h2 style={sectionTitle}>🔬 Analítico do Elenco</h2>
           <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid var(--border)' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <div className="rolagem-x"><table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead style={{ background: 'var(--surface2)', borderBottom: '2px solid var(--verde)' }}>
                 <tr>
                   {['Jogador', 'Pos.', 'P', 'T', 'R', 'Min', 'Gols', 'GC', 'GS', 'Ast.', '🟨', '🟥'].map(h => <th key={h} style={th}>{h}</th>)}
@@ -999,7 +999,7 @@ export default async function TimePerfilPage({ params }: { params: Promise<{ sig
                   <tr><td colSpan={12} style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>Nenhum jogador no elenco atual.</td></tr>
                 )}
               </tbody>
-            </table>
+            </table></div>
           </div>
         </section>
 
@@ -1010,7 +1010,7 @@ export default async function TimePerfilPage({ params }: { params: Promise<{ sig
             Jogadores que defenderam o time em algum momento da temporada mas não fazem mais parte do elenco atual. Estatísticas somam apenas as partidas em que jogaram por este time.
           </p>
           <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid var(--border)' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <div className="rolagem-x"><table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead style={{ background: 'var(--surface2)', borderBottom: '2px solid var(--verde)' }}>
                 <tr>
                   {['Jogador', 'Pos.', 'Destino atual', 'P', 'T', 'R', 'Min', 'Gols', 'GC', 'GS', 'Ast.', '🟨', '🟥'].map(h => <th key={h} style={th}>{h}</th>)}
@@ -1039,7 +1039,7 @@ export default async function TimePerfilPage({ params }: { params: Promise<{ sig
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           </div>
         </section>
 
@@ -1050,7 +1050,7 @@ export default async function TimePerfilPage({ params }: { params: Promise<{ sig
             Soma das estatísticas lançadas na aba &quot;Stats&quot; de cada partida encerrada. Só entram jogadores com ao menos uma partida com estatística registrada.
           </p>
           <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid var(--border)' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <div className="rolagem-x"><table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead style={{ background: 'var(--surface2)', borderBottom: '2px solid var(--verde)' }}>
                 <tr>
                   {['Jogador', 'Jogos c/ Stats', 'S', 'SoT', 'SB', 'P', 'C', 'Crn', 'Tk', 'Off', 'FC', 'FS', 'Sav'].map(h => <th key={h} style={th}>{h}</th>)}
@@ -1080,7 +1080,7 @@ export default async function TimePerfilPage({ params }: { params: Promise<{ sig
                   );
                 })}
               </tbody>
-            </table>
+            </table></div>
           </div>
         </section>
 
@@ -1141,7 +1141,7 @@ export default async function TimePerfilPage({ params }: { params: Promise<{ sig
             <p style={{ color: 'var(--text-muted)' }}>Nenhum goleiro do elenco com partidas registradas.</p>
           ) : (
             <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid var(--border)' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <div className="rolagem-x"><table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead style={{ background: 'var(--surface2)', borderBottom: '2px solid var(--verde)' }}>
                   <tr>{['Goleiro', 'Partidas', 'Total de Minutos', 'Ciclo Atual', 'Maior Ciclo'].map(h => <th key={h} style={th}>{h}</th>)}</tr>
                 </thead>
@@ -1156,7 +1156,7 @@ export default async function TimePerfilPage({ params }: { params: Promise<{ sig
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             </div>
           )}
         </section>
@@ -1166,7 +1166,7 @@ export default async function TimePerfilPage({ params }: { params: Promise<{ sig
           <h2 style={sectionTitle}>🧑‍💼 Técnicos</h2>
           {tecStats.length === 0 ? <p style={{ color: 'var(--text-muted)' }}>Nenhum técnico com partidas registradas por este time.</p> : (
             <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid var(--border)' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <div className="rolagem-x"><table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead style={{ background: 'var(--surface2)', borderBottom: '2px solid var(--verde)' }}>
                   <tr>{['Técnico', 'Status', 'J', 'V', 'E', 'D', 'Aproveitamento'].map(h => <th key={h} style={th}>{h}</th>)}</tr>
                 </thead>
@@ -1186,7 +1186,7 @@ export default async function TimePerfilPage({ params }: { params: Promise<{ sig
                     );
                   })}
                 </tbody>
-              </table>
+              </table></div>
             </div>
           )}
         </section>
