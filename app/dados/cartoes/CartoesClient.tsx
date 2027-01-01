@@ -259,7 +259,7 @@ function BlocoDescricao({
 function FaltasDesarmesTable({ dados, times }: { dados: FaltaDesarmeItem[]; times: Time[] }) {
   return (
     <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid var(--border)' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.82rem' }}>
+      <div className="rolagem-x"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.82rem' }}>
         <thead style={{ background: 'var(--surface2)', borderBottom: '2px solid var(--verde)' }}>
           <tr>
             {['Jogador', 'Time', 'FC', 'FS', 'Índice FS/FC', 'FC/90', 'Tk ▼', 'Índice Desarme', 'Tk/90', '🟨 Cartões por Falta', '🟥 Cartões por Falta'].map(h => (
@@ -318,7 +318,7 @@ function FaltasDesarmesTable({ dados, times }: { dados: FaltaDesarmeItem[]; time
             );
           })}
         </tbody>
-      </table>
+      </table></div>
     </div>
   );
 }
