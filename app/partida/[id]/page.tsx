@@ -134,7 +134,7 @@ export default async function PartidaPage({params}:{params:Promise<{id:string}>}
           <p style={{textAlign:'center',fontSize:'.75rem',color:'var(--text-muted)',marginBottom:'1rem',letterSpacing:'.05em'}}>
             Rodada {partida.rodada} · {formatDate(partida.data)} · {partida.hora} · {estadio?.nome}, {estadio?.cidade}/{estadio?.estado}
           </p>
-          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'1.5rem',maxWidth:660,margin:'0 auto'}}>
+          <div className="hdr-partida" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'1.5rem',maxWidth:660,margin:'0 auto'}}>
             <div style={{flex:1,display:'flex',flexDirection:'column',alignItems:'flex-start',gap:'.5rem'}}>
               <EscudoTime time={tc} size={72} />
               <h2 style={{fontSize:'1.4rem'}}>{tc?.nome}</h2>
@@ -142,7 +142,7 @@ export default async function PartidaPage({params}:{params:Promise<{id:string}>}
             </div>
             <div style={{textAlign:'center'}}>
               {enc
-                ? <div style={{fontFamily:"'Bebas Neue',sans-serif",fontSize:'4rem',display:'flex',alignItems:'center',gap:'.5rem'}}><span>{partida.placar_casa}</span><span style={{color:'var(--verde)',fontSize:'2.5rem'}}>×</span><span>{partida.placar_visitante}</span></div>
+                ? <div className="hdr-placar" style={{fontFamily:"'Bebas Neue',sans-serif",fontSize:'4rem',display:'flex',alignItems:'center',gap:'.5rem'}}><span>{partida.placar_casa}</span><span style={{color:'var(--verde)',fontSize:'2.5rem'}}>×</span><span>{partida.placar_visitante}</span></div>
                 : <div style={{fontFamily:"'Bebas Neue',sans-serif",fontSize:'2.5rem',color:'var(--verde)'}}>VS</div>}
               <div style={{fontSize:'.7rem',color:'var(--text-muted)',marginTop:'.3rem'}}>+{partida.acrescimo_primeiro}&apos; · +{partida.acrescimo_segundo}&apos;</div>
             </div>
@@ -160,7 +160,7 @@ export default async function PartidaPage({params}:{params:Promise<{id:string}>}
         {tc&&tv&&<HistoricoConfronto siglaCasa={tc.sigla} siglaVisitante={tv.sigla} nomeCasa={tc.nome} nomeVisitante={tv.nome} divisao={partida.divisao} />}
         {(partida.escalacao_casa.length>0||partida.escalacao_visitante.length>0)&&(
           <div style={sS}><h3 style={sT}>👕 Escalações</h3>
-            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'1.5rem'}}>
+            <div className="stack-mobile" style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'1.5rem'}}>
               {[{time:tc,esc:partida.escalacao_casa},{time:tv,esc:partida.escalacao_visitante}].map(({time,esc})=>(
                 <div key={time?.id}>
                   <div style={{display:'flex',alignItems:'center',gap:'.6rem',marginBottom:'.75rem'}}>
