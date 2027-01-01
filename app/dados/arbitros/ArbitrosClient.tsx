@@ -125,7 +125,7 @@ export function ArbitrosClient({ principaisData, auxiliaresData, totalArbitros, 
           </p>
 
           <div style={{ overflowX: 'auto', borderRadius: 12, border: '1px solid var(--border)' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.875rem' }}>
+            <div className="rolagem-x"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.875rem' }}>
               <thead style={{ background: 'var(--surface2)', borderBottom: '2px solid var(--verde)' }}>
                 <tr>
                   <th style={{ padding: '.65rem .9rem', textAlign: 'center', fontFamily: "'Bebas Neue',sans-serif", fontSize: '.88rem', letterSpacing: '.07em', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>#</th>
@@ -184,7 +184,7 @@ export function ArbitrosClient({ principaisData, auxiliaresData, totalArbitros, 
                   );
                 })}
               </tbody>
-            </table>
+            </table></div>
           </div>
         </section>
 
