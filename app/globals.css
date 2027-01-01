@@ -102,6 +102,79 @@ h1,h2,h3,h4,h5 { font-family: 'Bebas Neue', sans-serif; letter-spacing: .05em; l
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
+   CELULAR
+   ══════════════════════════════════════════════════════════════════════════ */
+body { overflow-x: clip; }
+.rolagem-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.nav-burger { display: none; }
+.nav-painel { display: contents; }
+.nome-sigla { display: none; }
+.chart-svg { min-width: 400px; }
+.only-mobile-btn { display: none; }
+.chart-toggle { margin-left: auto; }
+
+@media (max-width: 760px) {
+  .container { padding: 0 .9rem; }
+
+  /* Menu: logo + botão; links e seletores abrem em painel */
+  .nav-barra { flex-wrap: wrap; padding: .4rem .9rem !important; }
+  .nav-burger {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 42px; font-size: 1.4rem; line-height: 1;
+    background: var(--surface2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; cursor: pointer;
+  }
+  .nav-painel { display: none; flex-basis: 100%; flex-direction: column; gap: .6rem; padding: .5rem 0 .8rem; }
+  .nav-painel.aberto { display: flex; }
+  .nav-links { flex-direction: column !important; align-items: stretch !important; gap: .2rem !important; }
+  .nav-links a, .nav-links span { padding: .7rem .8rem !important; font-size: 1.1rem !important; }
+  .nav-acoes { flex-wrap: wrap; padding-top: .5rem; border-top: 1px solid var(--border); }
+  .nav-acoes select { font-size: 16px !important; padding: .45rem .6rem !important; }
+
+  /* Evita o zoom automático do iPhone ao focar em campos */
+  input, select, textarea { font-size: 16px !important; }
+  .btn { min-height: 38px; }
+
+  .hide-mobile { display: none !important; }
+  .only-mobile-btn { display: inline-flex; }
+  .only-mobile-btn + .chart-toggle { margin-left: 0; }
+  .chart-svg { min-width: 760px; }
+
+  /* Rodadas */
+  .cal-head { flex-wrap: wrap; gap: .75rem; }
+  .cal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: .6rem !important; }
+  .rod-header { flex-wrap: wrap; gap: .5rem !important; padding: .7rem .9rem !important; }
+  .rod-info { order: 5; flex: 1 1 100% !important; }
+
+  /* Tabela: compacta; "Ver todas as colunas" libera as demais com rolagem lateral */
+  .tb-wrap table { font-size: .8rem !important; }
+  .tb-wrap th, .tb-wrap td { padding: .5rem .35rem !important; }
+  .tb-wrap:not(.tb-completa) .tb-x { display: none; }
+  .tb-wrap.tb-completa .tb-s1, .tb-wrap.tb-completa .tb-s2 { position: sticky; background: var(--surface); z-index: 1; }
+  .tb-wrap.tb-completa .tb-s1 { left: 0; min-width: 46px; }
+  .tb-wrap.tb-completa .tb-s2 { left: 46px; box-shadow: 2px 0 4px rgba(0,0,0,.5); }
+  .nome-full { display: none; }
+  .nome-sigla { display: inline; font-weight: 700; }
+
+  /* Páginas públicas */
+  .stack-mobile { grid-template-columns: 1fr !important; gap: 1rem !important; }
+  .cal-dias {
+    grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: minmax(150px, 46%);
+    overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: .4rem; -webkit-overflow-scrolling: touch;
+  }
+  .cal-dias > * { scroll-snap-align: start; }
+  .conf-stats { grid-template-columns: repeat(4, 1fr) !important; }
+  .conf-eixo { margin-left: 0 !important; flex-basis: 100%; }
+  .conf-tabela th:first-child, .conf-tabela td:first-child { position: sticky; left: 0; z-index: 2; background: var(--surface); }
+  .hdr-partida { gap: .6rem !important; }
+  .hdr-partida h2 { font-size: 1rem !important; }
+  .hdr-partida svg, .hdr-partida img { width: 48px !important; height: 48px !important; }
+  .hdr-placar { font-size: 2.6rem !important; gap: .3rem !important; }
+  .hdr-placar span:nth-child(2) { font-size: 1.6rem !important; }
+  h1 { word-break: break-word; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
    IMPRESSÃO / PDF
    Layout adaptado ao papel, cores escuras sobre fundo branco e sem elementos
    de navegação. O ajuste fino de cores inline e a escala das tabelas largas

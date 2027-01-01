@@ -651,7 +651,7 @@ export default async function Home() {
           <h2 style={{ fontSize: '1.4rem', marginBottom: '1rem', paddingBottom: '.5rem', borderBottom: '1px solid var(--border)' }}>
             📅 Próximos Jogos
           </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${dias.length}, 1fr)`, gap: '.6rem' }}>
+          <div className="cal-dias" style={{ display: 'grid', gridTemplateColumns: `repeat(${dias.length}, 1fr)`, gap: '.6rem' }}>
             {dias.map(dia => (
               <div key={dia.data} style={{
                 background: dia.isHoje ? 'rgba(0,168,79,.08)' : 'var(--surface)',
@@ -700,7 +700,7 @@ export default async function Home() {
 
         {/* 🔢 Cards resumidos (os 7 indicadores da tela Confrontos, agrupados) */}
         <section style={{ marginBottom: '2.5rem' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '.75rem' }}>
+          <div className="stack-mobile" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '.75rem' }}>
 
             {/* Coluna 1: Partidas + Vit. mandante | Empates | Vit. visitante */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '.75rem' }}>
@@ -755,7 +755,7 @@ export default async function Home() {
             📊 Classificação
           </h2>
           <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid var(--border)' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.8rem' }}>
+            <div className="rolagem-x"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.8rem' }}>
               <thead style={{ background: 'var(--surface2)' }}>
                 <tr>
                   <th rowSpan={2} style={th('center', { borderBottom: '2px solid var(--verde)' })}>#</th>
@@ -835,7 +835,7 @@ export default async function Home() {
                   );
                 })}
               </tbody>
-            </table>
+            </table></div>
           </div>
         </section>
 
