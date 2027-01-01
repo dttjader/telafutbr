@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { SeletorTemporada } from '@/components/SeletorTemporada';
 import { SeletorDivisao } from '@/components/SeletorDivisao';
@@ -16,6 +17,8 @@ const publicLinks = [
 
 export function Nav({ temporadas, selecionada, divisoes, divisao }: { temporadas: Temporada[]; selecionada: number; divisoes: number[]; divisao: number }) {
   const p = usePathname();
+  const [aberto, setAberto] = useState(false);
+  useEffect(() => { setAberto(false); }, [p]); // fecha o menu ao navegar
   const isAdmin = p.startsWith('/admin');
 
   // "Dados" fica ativo para qualquer rota dentro de /dados
@@ -39,7 +42,7 @@ export function Nav({ temporadas, selecionada, divisoes, divisao }: { temporadas
 
   return (
     <header style={{ background: '#111', borderBottom: '3px solid var(--verde)', position: 'sticky', top: 0, zIndex: 100, boxShadow: '0 4px 20px rgba(0,168,79,.15)' }}>
-      <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 60 }}>
+      <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', minHeight: 60 }} className="nav-barra">
 
         {/* Logo — leva para a página Resumo (agora a página principal, "/") */}
         <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: '.6rem', textDecoration: 'none' }}>
@@ -50,9 +53,14 @@ export function Nav({ temporadas, selecionada, divisoes, divisao }: { temporadas
           </div>
         </Link>
 
+        <button type="button" className="nav-burger" aria-label="Menu" aria-expanded={aberto} onClick={() => setAberto(a => !a)}>
+          {aberto ? '✕' : '☰'}
+        </button>
+
+        <div className={`nav-painel${aberto ? ' aberto' : ''}`}>
         {/* Nav pública */}
         {!isAdmin && (
-          <nav style={{ display: 'flex', gap: '.15rem', alignItems: 'center' }}>
+          <nav className="nav-links" style={{ display: 'flex', gap: '.15rem', alignItems: 'center' }}>
             {publicLinks.map(l => (
               <Link key={l.href} href={l.href} style={linkStyle(l.href)}>
                 {l.label}
@@ -63,7 +71,7 @@ export function Nav({ temporadas, selecionada, divisoes, divisao }: { temporadas
 
         {/* Nav admin */}
         {isAdmin && (
-          <nav style={{ display: 'flex', gap: '.15rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <nav className="nav-links" style={{ display: 'flex', gap: '.15rem', alignItems: 'center', flexWrap: 'wrap' }}>
             <Link href="/" style={{ ...linkStyle('/'), marginRight: '.5rem', fontSize: '.8rem' }}>← Site</Link>
             <span style={{ width: 1, height: 20, background: 'var(--border)', margin: '0 .25rem' }} />
             {/* As subpáginas do Admin ficam no segundo menu (app/admin/layout.tsx) */}
@@ -71,10 +79,11 @@ export function Nav({ temporadas, selecionada, divisoes, divisao }: { temporadas
           </nav>
         )}
 
-        <div style={{ display: 'flex', gap: '.4rem', alignItems: 'center' }}>
+        <div className="nav-acoes" style={{ display: 'flex', gap: '.4rem', alignItems: 'center' }}>
           <SeletorDivisao divisoes={divisoes} selecionada={divisao} />
           <SeletorTemporada temporadas={temporadas} selecionada={selecionada} />
           {!isAdmin && <BotaoImprimir />}
+        </div>
         </div>
       </div>
     </header>

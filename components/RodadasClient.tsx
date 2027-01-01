@@ -92,7 +92,7 @@ export function RodadasClient({ partidas, times, estadios }: Props) {
       <div className="container">
         {/* VISÃO CALENDÁRIO */}
         <section style={{ marginBottom: '3rem', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '1.5rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
+          <div className="cal-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
             <h2 style={{ fontSize: '1.4rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>📅 Calendário de Jogos</h2>
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', background: 'var(--surface2)', padding: '0.4rem 0.8rem', borderRadius: 8 }}>
               <button onClick={() => changeMonth(-1)} className="btn btn-ghost btn-sm" style={{ padding: '0.2rem 0.5rem' }}>◀</button>
@@ -108,7 +108,7 @@ export function RodadasClient({ partidas, times, estadios }: Props) {
               Nenhuma partida agendada para este mês.
             </p>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '1rem' }}>
+            <div className="cal-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '1rem' }}>
               {Object.entries(partidasPorDia).sort((a, b) => a[0].localeCompare(b[0])).map(([data, ps]) => (
                 <div key={data} style={{ background: 'var(--surface2)', borderRadius: 8, padding: '0.75rem', border: '1px solid var(--border)' }}>
                   <div style={{ borderBottom: '1px solid var(--border)', marginBottom: '0.5rem', paddingBottom: '0.3rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -166,6 +166,7 @@ export function RodadasClient({ partidas, times, estadios }: Props) {
             <section key={rod} style={{ marginBottom: '1rem' }}>
               <button
                 onClick={() => toggle(rod)}
+                className="rod-header"
                 style={{
                   width: '100%', display: 'flex', alignItems: 'center', gap: '1rem',
                   background: isOpen ? 'var(--surface)' : 'var(--surface2)',
@@ -178,7 +179,7 @@ export function RodadasClient({ partidas, times, estadios }: Props) {
                 <span style={{ fontFamily: "'Bebas Neue',sans-serif", fontSize: '1.6rem', color: 'var(--text)', lineHeight: 1 }}>
                   {rotuloRodada(rod, ps[0]?.divisao)}
                 </span>
-                <span style={{ fontSize: '.75rem', color: 'var(--text-muted)', flex: 1 }}>
+                <span className="rod-info" style={{ fontSize: '.75rem', color: 'var(--text-muted)', flex: 1 }}>
                   {ps.length} partida(s) · {encerradas} encerrada(s)
                   {adiadas > 0 && <span style={{ color: 'var(--amarelo-card)', marginLeft: '.5rem' }}>· {adiadas} adiada(s)</span>}
                   {emAndamento > 0 && <span style={{ color: 'var(--rebaixamento)', marginLeft: '.5rem' }}>🔴 {emAndamento} ao vivo</span>}
