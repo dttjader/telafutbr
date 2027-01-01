@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Nav } from '@/components/Nav';
 import { ImpressaoSetup } from '@/components/Impressao';
@@ -9,6 +9,8 @@ export const metadata: Metadata = {
   title: 'Brasileirão Série A',
   description: 'Acompanhe o Campeonato Brasileiro Série A',
 };
+
+export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [temporadas, selecionada] = await Promise.all([getTemporadas(), temporadaSelecionada()]);
