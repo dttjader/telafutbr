@@ -296,7 +296,7 @@ export function GolsClient({ categorias, segmentos, golsPorNumero, totalGols, de
             ⏱️ Gols e Assistências por Parte do Tempo
           </h2>
           <div style={{ overflowX: 'auto', borderRadius: 12, border: '1px solid var(--border)' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.875rem' }}>
+            <div className="rolagem-x"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.875rem' }}>
               <thead style={{ background: 'var(--surface2)', borderBottom: '2px solid var(--verde)' }}>
                 <tr>
                   <th style={{ padding: '.65rem .75rem', textAlign: 'left', fontFamily: "'Bebas Neue',sans-serif", fontSize: '.88rem', letterSpacing: '.06em', color: 'var(--text-muted)' }} />
@@ -355,7 +355,7 @@ export function GolsClient({ categorias, segmentos, golsPorNumero, totalGols, de
                   ))}
                 </tr>
               </tbody>
-            </table>
+            </table></div>
           </div>
         </section>
 
