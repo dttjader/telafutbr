@@ -188,7 +188,7 @@ export function DadosClient({
           <span style={{ fontSize: '.72rem', color: 'var(--text-muted)', marginLeft: 'auto' }}>{dados.length} técnico(s)</span>
         </div>
         <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.85rem' }}>
+          <div className="rolagem-x"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.85rem' }}>
             <thead style={{ background: 'var(--surface2)', borderBottom: '2px solid var(--verde)' }}>
               <tr>
                 {['#', 'Técnico', 'Nac.', 'Time', 'J', 'V', 'E', 'D', 'GP', 'GC', 'SG', 'Pts', 'Aprov.', '🟨', '🟥'].map(h => (
@@ -249,7 +249,7 @@ export function DadosClient({
                 );
               })}
             </tbody>
-          </table>
+          </table></div>
         </div>
       </div>
     );
