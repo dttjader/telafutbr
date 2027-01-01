@@ -455,7 +455,7 @@ export function TimesClient({ timesData }: Props) {
             </div>
           ) : (
             <div style={{ overflowX: 'auto', borderRadius: 10, border: '1px solid var(--border)' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.82rem' }}>
+              <div className="rolagem-x"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.82rem' }}>
                 <thead style={{ background: 'var(--surface2)', borderBottom: `2px solid ${corTime}` }}>
                   <tr>
                     {['#', 'Jogador', 'Pos.', 'P', 'Min', '⚽', 'Ast.', '🟨', '🟥', ...colunasExtras].map(h => (
@@ -547,7 +547,7 @@ export function TimesClient({ timesData }: Props) {
                     );
                   })}
                 </tbody>
-              </table>
+              </table></div>
             </div>
           )}
         </section>
